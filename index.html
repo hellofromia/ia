@@ -913,6 +913,9 @@ const up = () => { mouse.down = false; mouse.at = performance.now(); };
 ui.addEventListener("pointerup", up); ui.addEventListener("pointercancel", up);
 ui.addEventListener("pointerleave", () => { if (!mouse.down) mouse.at = -1e9; });
 window.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return;   // 답을 적는 중의 r은 글자일 뿐
+  if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!document.getElementById("ask").hidden) return;   // 질문 중에는 다시 시작하지 않음
   if (e.key === "r" || e.key === "R") { restart(); }
 });
 function currentPointer(now) {
