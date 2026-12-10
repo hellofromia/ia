@@ -2754,7 +2754,13 @@ const Store = {
     if (this.remote) {
       try {
         const r = await fetch(`${SUPABASE_URL}/rest/v1/jellies?select=id,created_at,name,data&order=created_at.desc&limit=500`, { headers: this.h() });
-        if (r.ok) return (await r.json()).map(x => Object.assign({}, x.data, { id: x.id, name: x.name }));
+        if (r.ok) {
+          const on = (await r.json()).map(x => Object.assign({}, x.data, { id: x.id, name: x.name })), ids = new Set(on.map(x => x.id));
+          on.forEach(x => this.mark(x.id));
+          const mine = this.local().filter(x => x && !ids.has(x.id));   // 이 기기에만 있던 젤리도 함께 보여 주고, 온라인에도 올림
+          if (mine.length) setTimeout(() => this.push(mine), 0);
+          return on.concat(mine);
+        }
       } catch (e) { console.warn("list", e); }
     }
     return this.local();
@@ -2765,6 +2771,11 @@ const Store = {
     try { const r = await fetch(`${SUPABASE_URL}/rest/v1/jellies`, { method: "POST", headers: this.h({ Prefer: "return=minimal" }), body: JSON.stringify({ id: rec.id, edit_token: token, name: (rec.name || "jelly").slice(0, 80), data: rec }) });
       if (r.ok || r.status === 409) this.mark(rec.id); else console.warn("create", r.status, await r.text()); }
     catch (e) { console.warn("create", e); }
+  },
+  async push(list) {
+    let me = {}; try { me = JSON.parse(localStorage.getItem("aml-mine") || "{}"); } catch (e) {}
+    for (const rec of list) { if (!rec || !rec.id || this.sent().includes(rec.id)) continue;
+      await this.create(rec, rec.id === me.id && me.token ? me.token : uid() + uid()); }
   },
   sent() { try { return JSON.parse(localStorage.getItem("aml-sent") || "[]"); } catch (e) { return []; } },
   mark(id) { try { const a = this.sent(); if (!a.includes(id)) { a.push(id); localStorage.setItem("aml-sent", JSON.stringify(a.slice(-200))); } } catch (e) {} },
