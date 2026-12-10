@@ -2511,8 +2511,8 @@ function weather(now, dt) {
 
 /* ================= 내 기억으로: 질문 하나씩 → 답할 때마다 젤리 조각이 자람 ================= */
 // 공유 저장소 (Supabase). 비워 두면 이 브라우저 안에만 저장됨
-const SUPABASE_URL = "";        // 예: "https://abcdefgh.supabase.co"
-const SUPABASE_ANON_KEY = "";   // Supabase > Project Settings > API > anon public 키
+const SUPABASE_URL = "https://bahxqanfjfwzldhwfxrq.supabase.co";        // 예: "https://abcdefgh.supabase.co"
+const SUPABASE_ANON_KEY = "sb_publishable_nJJttYE9-WiqTb2hvKBpKA_GsrGgBhz";   // Supabase > Project Settings > API > anon public 키
 
 // 한국어 조사: 앞말의 받침에 따라
 function hasBatchim(w) {
@@ -2762,13 +2762,18 @@ const Store = {
   async create(rec, token) {
     this.saveLocal(rec);
     if (!this.remote) return;
-    try { await fetch(`${SUPABASE_URL}/rest/v1/jellies`, { method: "POST", headers: this.h({ Prefer: "return=minimal" }), body: JSON.stringify({ id: rec.id, edit_token: token, name: rec.name, data: rec }) }); }
+    try { const r = await fetch(`${SUPABASE_URL}/rest/v1/jellies`, { method: "POST", headers: this.h({ Prefer: "return=minimal" }), body: JSON.stringify({ id: rec.id, edit_token: token, name: (rec.name || "jelly").slice(0, 80), data: rec }) });
+      if (r.ok || r.status === 409) this.mark(rec.id); else console.warn("create", r.status, await r.text()); }
     catch (e) { console.warn("create", e); }
   },
+  sent() { try { return JSON.parse(localStorage.getItem("aml-sent") || "[]"); } catch (e) { return []; } },
+  mark(id) { try { const a = this.sent(); if (!a.includes(id)) { a.push(id); localStorage.setItem("aml-sent", JSON.stringify(a.slice(-200))); } } catch (e) {} },
   async update(rec, token) {
+    if (this.remote && !this.sent().includes(rec.id)) return this.create(rec, token);   // 아직 온라인에 없는 젤리면 먼저 올림
     this.saveLocal(rec);
     if (!this.remote) return;
-    try { await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_jelly`, { method: "POST", headers: this.h(), body: JSON.stringify({ p_id: rec.id, p_token: token, p_data: rec }) }); }
+    try { const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_jelly`, { method: "POST", headers: this.h(), body: JSON.stringify({ p_id: rec.id, p_token: token, p_data: rec }) });
+      if (!r.ok) console.warn("update", r.status, await r.text()); }
     catch (e) { console.warn("update", e); }
   },
 };
