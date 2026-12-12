@@ -1555,6 +1555,62 @@ function islandShape(seed, kind) {
   let b = ""; for (const v of by) b += String.fromCharCode(v);
   return { w: W, h: H, b: btoa(b) };
 }
+// 젤리 숲 (시안): 젤리 하나가 나무 한 그루. 그린 선을 따라 몇 개의 숲 덩어리로 모여 물 위에 얹힘
+// 1 둥근 수관 숲, 2 기둥 숲, 3 줄기와 머리가 있는 나무 숲
+const SKETCH_ENV = [[-0.06, 0.32], [0.02, 0.27], [0.05, 0.08], [0.09, 0.08], [0.11, 0.3], [0.15, 0.38], [0.2, 0.36], [0.24, 0.42], [0.27, 0.55], [0.3, 0.55], [0.33, 0.47],
+  [0.4, 0.45], [0.47, 0.44], [0.53, 0.42], [0.58, 0.43], [0.63, 0.41], [0.7, 0.42], [0.74, 0.44], [0.76, 0.24], [0.79, 0.02], [0.82, -0.08], [0.86, 0.12], [0.9, 0.08], [0.94, 0.0], [0.98, 0.1], [1.06, 0.2]];
+const FOREST_CLUMPS = [[-0.07, 0.27, 34], [0.31, 0.75, 54], [0.74, 1.07, 38]];   // [왼쪽, 오른쪽, 거리]
+function envAt(x) { const E = SKETCH_ENV; if (x <= E[0][0]) return E[0][1]; for (let i = 1; i < E.length; i++) if (x <= E[i][0]) { const [x0, y0] = E[i - 1], [x1, y1] = E[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return E[E.length - 1][1]; }
+function treeShape(seed, kind) {
+  const r = rngOf("tree" + kind + seed), W = 96, H = 128, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#000";
+  const blob = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, (r() - 0.5) * 0.5, 0, 7); g.fill(); };
+  if (kind === 1) {   // 둥근 수관: 뭉게뭉게
+    blob(48, 82, 36, 40); for (let k = 0; k < 6; k++) { const a = -Math.PI * (0.1 + 0.8 * k / 5); blob(48 + Math.cos(a) * 28, 72 + Math.sin(a) * 34, 16 + r() * 8, 15 + r() * 8); } g.fillRect(28, 100, 40, 28);
+  } else if (kind === 2) {   // 기둥: 위로 길게, 마디가 볼록
+    for (let y = H - 6; y > 8; y -= 9) blob(48 + Math.sin(y * 0.09 + seed) * 5, y, 15 + Math.sin(y * 0.21 + seed * 2) * 4 + r() * 3, 9); blob(48, 10, 10, 11);
+  } else {   // 줄기 위에 둥근 머리
+    g.fillRect(41 + (r() - 0.5) * 6, 56, 14, 72); blob(48, 120, 18, 10); blob(48, 38, 34, 32); blob(30, 50, 16, 14); blob(66, 48, 16, 14); blob(48, 14, 16, 12);
+  }
+  const d = g.getImageData(0, 0, W, H).data, by = new Uint8Array(Math.ceil(W * H / 8));
+  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 128) by[i >> 3] |= 1 << (i & 7);
+  let b = ""; for (const v of by) b += String.fromCharCode(v);
+  return { w: W, h: H, b: btoa(b) };
+}
+function forest(T, scene, wy, style) {
+  const keep = new T.Plane(new T.Vector3(0, 1, 0), -wy), under = new T.Plane(new T.Vector3(0, -1, 0), wy), cache = {}, list = [];
+  const base = (seed, pal) => { const key = seed + ":" + pal; if (!cache[key]) {
+    const j = jellyShape3D(T, { id: "tree" + style + seed + pal, name: "t", pal, shape: treeShape(seed, style), feat: [], answers: {}, island: true });
+    j.grp.updateMatrixWorld(true); cache[key] = { g: j.grp, bb: new T.Box3().setFromObject(j.grp) }; } return cache[key]; };
+  const pals = [[0, 4, 2], [2, 0, 3], [1, 4, 0]], r = rngOf("forest" + style);
+  FOREST_CLUMPS.forEach(([x0, x1, dist], ci) => {
+    const step = style === 2 ? 0.022 : style === 1 ? 0.04 : 0.034;
+    for (let x = x0; x <= x1; x += step * (0.7 + r() * 0.6)) for (let layer = 0; layer < 3; layer++) {   // 뒤 줄은 선까지, 앞 줄은 낮게
+      const top = envAt(x), e = 0.55 - top; if (e < 0.03) continue;
+      const tTop = 0.55 - e * (layer === 0 ? 0.98 : layer === 1 ? 0.6 + r() * 0.25 : 0.3 + r() * 0.25);
+      const wF = (style === 2 ? 0.03 : style === 1 ? 0.075 : 0.06) * (0.8 + r() * 0.5) * (layer === 0 ? 1 : 0.85);
+      const b0 = base(1 + Math.floor(r() * 2), pals[ci][Math.floor(r() * 3)]), hi = b0.g.clone();
+      hi.traverse(o => { if (o.material) o.material.clippingPlanes = [keep]; });
+      const lo = hi.clone(); lo.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.clippingPlanes = [under]; o.material.transparent = true; o.material.opacity = 0.72; } });
+      scene.add(hi, lo); list.push({ hi, lo, bb: b0.bb, x0: x - wF / 2, x1: x + wF / 2, top: tTop, dist: dist + (layer - 1) * -3 + (r() - 0.5) * 3, y: 0, ph: r() * 6.28, sway: (r() - 0.5) * 0.25 });
+    }
+  });
+  const v = new T.Vector3(), at = (cam, nx, ny, z) => { v.set(nx, ny, 0.5).unproject(cam).sub(cam.position); const t = (z - cam.position.z) / v.z; return { x: cam.position.x + v.x * t, y: cam.position.y + v.y * t }; };
+  return {
+    layout(cam) {
+      const px = cam.position.x, ry = cam.rotation.y; cam.position.x = 0; cam.rotation.y = 0; cam.updateMatrixWorld(true);
+      for (const q of list) {
+        const z = cam.position.z - q.dist, L = at(cam, q.x0 * 2 - 1, 0, z), Rt = at(cam, q.x1 * 2 - 1, 0, z), Tp = at(cam, (q.x0 + q.x1) - 1, 1 - 2 * q.top, z);
+        const b = q.bb, Wb = b.max.x - b.min.x, Hb = b.max.y - b.min.y, sy = Math.max(0.05, Tp.y - wy) / (0.9 * Hb), sx = Math.max((Rt.x - L.x) / Wb, sy * (style === 2 ? 0.18 : 0.35)), sz = Math.min(sx, sy);
+        q.y = wy - (b.min.y + 0.1 * Hb) * sy;
+        q.hi.scale.set(sx, sy, sz); q.hi.position.set((L.x + Rt.x) / 2 - (b.min.x + b.max.x) / 2 * sx, q.y, z); q.hi.rotation.z = q.sway * 0.3;
+        q.lo.scale.set(sx, -sy, sz); q.lo.position.set(q.hi.position.x, 2 * wy - q.y, z); q.lo.rotation.z = -q.sway * 0.3;
+      }
+      cam.position.x = px; cam.rotation.y = ry;
+    },
+    tick: t => list.forEach(q => { const d = Math.sin(t * 0.35 + q.ph) * 0.06; q.hi.position.y = q.y + d; q.lo.position.y = 2 * wy - q.y - d; }),
+  };
+}
+
 function islands(T, scene, wy) {
   const spots = [   // 화면 비율로: [왼쪽, 오른쪽, 꼭대기 높이(0=화면 위), 거리, 모양, 색]
     [-0.06, 0.21, 0.07, 34, "spireHill", 0], [0.17, 0.31, 0.35, 46, "dome", 4], [0.29, 0.79, 0.41, 58, "ridge", 2], [0.69, 1.07, -0.08, 36, "towers", 1],
@@ -1598,7 +1654,7 @@ function introWater(cv) {
       scene.add(new T.HemisphereLight(0xffffff, 0x7fa83a, 0.45));
       const { wN, water } = makeWater(T); water.position.y = -2.6; scene.add(water);
       ren.localClippingEnabled = true;
-      const isl = islands(T, scene, -2.6);
+      const isl = window.__FOREST ? forest(T, scene, -2.6, window.__FOREST) : islands(T, scene, -2.6);
       const cam = new T.PerspectiveCamera(58, 1, 0.05, 300); cam.position.set(0, 1.4, 15); cam.rotation.x = -0.06; scene.add(cam);
       const size = () => { const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 72 : 58; cam.updateProjectionMatrix(); isl.layout(cam); };
       size(); addEventListener("resize", size);
@@ -3268,7 +3324,7 @@ function jellyShape3D(THREE, rec) {
   const hs = new Float32Array(n), hf = new Float32Array(n), cols = new Float32Array(n * 3), bcols = new Float32Array(n * 3), wmap = new Float32Array(n);
   const c0 = new THREE.Color(`rgb(${pal.c0})`).convertSRGBToLinear(), c1 = new THREE.Color(`rgb(${pal.c1})`).convertSRGBToLinear(), c2 = new THREE.Color(`rgb(${pal.c2})`).convertSRGBToLinear(), tmp = new THREE.Color(), white = new THREE.Color(1, 1, 1);
   const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
-  const hasFace = !solid && rec.face && rec.face.length, hasGrad = !solid && !!rec.grad;
+  const hasFace = rec.face && rec.face.length, hasGrad = !solid && !!rec.grad;   // 단색 젤리도 눈코입은 그대로
   const soft = c => c.lerp(white, 0.78);   // 몸 색 그라데이션을 입힐 때: 바탕은 거의 흰색(젤리 색이 살짝만)
   for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
     const i = iy * gw + ix, edge = inside[i] ? Math.min(1, din[i] / 4) : 0;
@@ -3283,7 +3339,7 @@ function jellyShape3D(THREE, rec) {
     }
     hs[i] = h; hf[i] = hfr; pos.setZ(i, hfr); wmap[i] = w;
     if (solid) tmp.copy(c1); else tmp.copy(c2).lerp(c1, Math.min(1, edge * 1.2)).lerp(c0, Math.max(0, Math.min(1, (f2[i] - 0.55) * 1.6))); if (hasGrad) soft(tmp); bcols.set([tmp.r, tmp.g, tmp.b], i * 3);
-    if (w > 0 && !solid) tmp.lerp(hasFace || hasGrad ? white : c0, w * (hasFace ? 1 : 0.6));
+    if (w > 0 && (!solid || hasFace)) tmp.lerp(hasFace || hasGrad ? white : c0, w * (hasFace ? 1 : 0.6));
     cols.set([tmp.r, tmp.g, tmp.b], i * 3);
   }
   // 하나의 닫힌 몸으로 엮기: 안쪽 격자점만 쓰고, 가장자리 점은 앞면과 뒷면이 같은 점을 함께 씀 → 틈이 생길 수 없음
