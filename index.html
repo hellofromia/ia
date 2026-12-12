@@ -49,11 +49,16 @@
   @keyframes nvPop { 0% { transform: scale(1); } 35% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(0.15); opacity: 0; } }
   .nvBurst { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; pointer-events: none; z-index: 5; transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .45s ease-out; }
   @media (prefers-reduced-motion: reduce) { #nvBody span.pop { animation-duration: .01s; } .nvBurst { display: none; } }
-  #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: calc(92vh + 40px); border-radius: 15px; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
+  #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); border-radius: 15px; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
   #novel article {
     flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 30px 26px 90px;
-    height: 100%; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
+    height: auto; max-height: calc(92vh + 40px); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
   }
+  #novel.gal { padding-top: calc(8vh + 46px); }   /* 모아 보기의 Close 버튼과 겹치지 않게 조금 아래로 */
+  #novel.gal .panel, #novel.gal article { max-height: calc(92vh - 6px); }
+  #novel:not([hidden]) .panel { animation: nvUp .55s cubic-bezier(.2,.85,.25,1); }   /* 열 때: 아래에서 밀려 올라옴 (닫을 땐 바로 사라짐) */
+  @keyframes nvUp { from { transform: translateY(105vh); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #novel:not([hidden]) .panel { animation: none; } }
   /* 오른쪽 띠 = 스크롤 막대 (누르거나 끌면 그 위치로 스크롤) */
   #nvBar { position: relative; flex: 0 0 14px; margin: 12px 8px 52px 0; border-radius: 999px; cursor: pointer; touch-action: none;
     background: linear-gradient(180deg, #4574D2, #2E4B84); }
@@ -62,9 +67,9 @@
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 3px rgba(10, 25, 70, 0.25); }
   #nvBar.none i { display: none; }
   #novel article::-webkit-scrollbar { display: none; }
-  #novel h1 { font: 400 40px/1.15 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.06em; text-align: left; margin: 0 0 34px; padding-right: 96px; }
+  #novel h1 { font: 400 40px/1.15 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.06em; text-align: left; margin: 0 0 34px; padding-right: 118px; }   /* 오른쪽 eng/kor, 글씨 크기와 겹치지 않게 */
   #nvHead { position: relative; }
-  #nvTitle { min-height: 1.15em; }
+  #nvTitle { min-height: 1.15em; overflow-wrap: anywhere; word-break: break-all; }
   #nvSize { position: absolute; top: 18px; right: 0; display: flex; align-items: center; gap: 6px; font: 400 9px/1 "OCRA", "OCR A Std", "Courier New", monospace; }
   #nvSize span:last-child { font-size: 13px; }
   #nvFs { -webkit-appearance: none; appearance: none; width: 74px; height: 16px; margin: 0; background: transparent; cursor: pointer; }
@@ -147,7 +152,7 @@
   #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: 5vh; margin: 0; pointer-events: none; }
   #gallery.world #galHead button { pointer-events: auto; }
   @media (hover: none) { #gallery.world #galHint { display: none !important; } }
-  #gallery.world #galHint { display: block; position: absolute; left: 4vw; bottom: 4vh; margin: 0; font: 400 12px/1.4 var(--font); opacity: 0.7; pointer-events: none; }
+  #gallery.world #galHint { display: block; position: absolute; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); white-space: nowrap; margin: 0; font: 400 12px/1.4 var(--font); opacity: 0.7; pointer-events: none; }
   #gallery.world #galGrid { display: none; }
   #galGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
   .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 18px;
@@ -218,9 +223,10 @@
     #askRow { margin-top: 12px; }
     #askFin h2 { font-size: 24px; margin-top: 8px; }
     #novel { align-items: flex-end; padding: 0 10px; }
-    #novel .panel { width: 100%; min-width: 0; max-width: none; height: calc(66vh + 30px); margin-bottom: -30px; }
-    #novel article { padding: 22px 18px calc(70px + env(safe-area-inset-bottom, 0px)); }
-    #novel h1 { font-size: 30px; margin: 0 0 22px; padding-right: 92px; }
+    #novel .panel { width: 100%; min-width: 0; max-width: none; height: auto; max-height: calc(66vh + 30px); margin-bottom: -30px; }
+    #novel article { padding: 22px 18px calc(70px + env(safe-area-inset-bottom, 0px)); max-height: calc(66vh + 30px); }
+    #novel.gal { padding-top: 0; }
+    #novel h1 { font-size: 30px; margin: 0 0 22px; padding-right: 108px; }
     #nvBody p { margin-bottom: 24px; line-height: 1.9; }
     #nvBar { flex-basis: 12px; }
     #stop { width: 74px; height: 74px; font-size: 10.5px; }
@@ -1559,39 +1565,77 @@ function islandShape(seed, kind) {
 // 1 둥근 수관 숲, 2 기둥 숲, 3 줄기와 머리가 있는 나무 숲
 const SKETCH_ENV = [[-0.06, 0.32], [0.02, 0.27], [0.05, 0.08], [0.09, 0.08], [0.11, 0.3], [0.15, 0.38], [0.2, 0.36], [0.24, 0.42], [0.27, 0.55], [0.3, 0.55], [0.33, 0.47],
   [0.4, 0.45], [0.47, 0.44], [0.53, 0.42], [0.58, 0.43], [0.63, 0.41], [0.7, 0.42], [0.74, 0.44], [0.76, 0.24], [0.79, 0.02], [0.82, -0.08], [0.86, 0.12], [0.9, 0.08], [0.94, 0.0], [0.98, 0.1], [1.06, 0.2]];
-const FOREST_CLUMPS = [[-0.07, 0.27, 34], [0.31, 0.75, 54], [0.74, 1.07, 38]];   // [왼쪽, 오른쪽, 거리]
-function envAt(x) { const E = SKETCH_ENV; if (x <= E[0][0]) return E[0][1]; for (let i = 1; i < E.length; i++) if (x <= E[i][0]) { const [x0, y0] = E[i - 1], [x1, y1] = E[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return E[E.length - 1][1]; }
-function treeShape(seed, kind) {
+const FOREST_CLUMPS = [   // [왼쪽, 오른쪽, 거리, 바닥선(화면 비율), 따로 쓰는 윤곽(없으면 스케치 선)] 가까운 것은 크고 먼 것은 작게
+  [-0.09, 0.19, 32], [0.13, 0.29, 44], [0.3, 0.57, 62], [0.5, 0.77, 50], [0.71, 1.09, 34],
+  [0.18, 0.46, 100, null, [[0.18, 0.5], [0.26, 0.45], [0.34, 0.47], [0.4, 0.44], [0.46, 0.5]]], [0.58, 0.86, 108, null, [[0.58, 0.5], [0.65, 0.46], [0.73, 0.43], [0.8, 0.46], [0.86, 0.5]]],
+];
+function envAt(x, E) { E = E || SKETCH_ENV; if (x <= E[0][0]) return E[0][1]; for (let i = 1; i < E.length; i++) if (x <= E[i][0]) { const [x0, y0] = E[i - 1], [x1, y1] = E[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return E[E.length - 1][1]; }
+// 숲 덩어리 하나 = 젤리 하나: 나무 모양 봉우리들을 한 장에 겹쳐 그려서 하나로 녹여 붙임
+function clumpShape(ci, style, x0, x1, E, BASE) {
+  const r = rngOf("clump" + style + ci), W = 220, H = 150, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#000";
+  let top = 1; for (let x = x0; x <= x1; x += 0.005) top = Math.min(top, envAt(x, E)); const span = BASE - top;
+  const X = x => (x - x0) / (x1 - x0) * W, Y = y => (y - top) / span * (H - 4);   // 화면 높이 → 그림 높이 (바닥선 = 그림 아래)
+  const blob = (x, y, rx, ry, rot) => { g.beginPath(); g.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), rot == null ? (r() - 0.5) * 0.4 : rot, 0, 7); g.fill(); };
+  // 봉우리(나무)들이 아래로 갈수록 넓어지며 이웃과 녹아 붙음. 덩어리 양 끝은 어깨처럼 둥글게 낮아짐
+  g.fillRect(W * 0.04, H * 0.86, W * 0.92, H * 0.14);
+  const step = style === 2 ? 0.026 : style === 1 ? 0.036 : 0.032, fall = x => { const u = (x - x0) / (x1 - x0), m = Math.min(u, 1 - u) / 0.14; return m >= 1 ? 1 : 0.35 + 0.65 * m * m * (3 - 2 * m); };
+  let k = 0;
+  for (let x = x0 + step * 0.4; x < x1 - step * 0.2; x += step * (0.8 + r() * 0.35), k++) {
+    const e = (BASE - envAt(x, E)) * fall(x); if (e < 0.02) continue;
+    const tall = k % 3 === 1 ? 0.62 + r() * 0.2 : 0.9 + r() * 0.08, tt = Y(BASE - e * tall), px = X(x), rad = step / (x1 - x0) * W * (style === 2 ? 0.52 : 0.5) * (0.9 + r() * 0.25);
+    const body = (wTop, wBot, yTop) => { g.beginPath(); g.moveTo(px - wTop, yTop); g.bezierCurveTo(px - wTop, (yTop + H) / 2, px - wBot * 0.8, H * 0.8, px - wBot, H); g.lineTo(px + wBot, H); g.bezierCurveTo(px + wBot * 0.8, H * 0.8, px + wTop, (yTop + H) / 2, px + wTop, yTop); g.fill(); };
+    if (style === 1) { blob(px, tt + rad * 1.15, rad * 1.2, rad * 1.15, 0); body(rad * 0.95, rad * 2.1, tt + rad * 1.2); if (r() < 0.7) blob(px + (r() - 0.5) * rad * 1.2, tt + rad * (2.2 + r()), rad * 1.05, rad); }   // 둥근 머리
+    else if (style === 2) { for (let y = H * 0.9; y > tt + rad; y -= rad * 0.9) blob(px + Math.sin(y * 0.09 + k) * rad * 0.18, y, rad * (0.95 + 0.25 * Math.sin(y * 0.2 + k * 1.7)), rad * 0.75, 0); blob(px, tt + rad, rad * 0.85, rad, 0); body(rad * 0.8, rad * 1.5, tt + rad * 2); }   // 볼록한 기둥
+    else { const hr = rad * 1.35, hy = tt + hr; blob(px, hy, hr, hr * 0.92, 0); body(rad * 0.62, rad * 1.9, hy + hr * 0.5); }   // 줄기 위 둥근 머리 (줄기가 끊기지 않을 만큼 굵게)
+  }
+  const d = g.getImageData(0, 0, W, H).data, by = new Uint8Array(Math.ceil(W * H / 8));
+  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 128) by[i >> 3] |= 1 << (i & 7);
+  let b = ""; for (const v of by) b += String.fromCharCode(v);
+  return { shape: { w: W, h: H, b: btoa(b) }, top };
+}
+function treeShape(seed, kind) {   // 숲 봉우리 하나 (1 둥근 머리, 2 볼록한 기둥, 3 줄기 위 머리)
   const r = rngOf("tree" + kind + seed), W = 96, H = 128, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#000";
   const blob = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, (r() - 0.5) * 0.5, 0, 7); g.fill(); };
-  if (kind === 1) {   // 둥근 수관: 뭉게뭉게
-    blob(48, 82, 36, 40); for (let k = 0; k < 6; k++) { const a = -Math.PI * (0.1 + 0.8 * k / 5); blob(48 + Math.cos(a) * 28, 72 + Math.sin(a) * 34, 16 + r() * 8, 15 + r() * 8); } g.fillRect(28, 100, 40, 28);
-  } else if (kind === 2) {   // 기둥: 위로 길게, 마디가 볼록
-    for (let y = H - 6; y > 8; y -= 9) blob(48 + Math.sin(y * 0.09 + seed) * 5, y, 15 + Math.sin(y * 0.21 + seed * 2) * 4 + r() * 3, 9); blob(48, 10, 10, 11);
-  } else {   // 줄기 위에 둥근 머리
-    g.fillRect(41 + (r() - 0.5) * 6, 56, 14, 72); blob(48, 120, 18, 10); blob(48, 38, 34, 32); blob(30, 50, 16, 14); blob(66, 48, 16, 14); blob(48, 14, 16, 12);
-  }
+  if (kind === 1) { blob(48, 70, 38, 44); for (let k = 0; k < 5; k++) { const a = -Math.PI * (0.15 + 0.7 * k / 4); blob(48 + Math.cos(a) * 26, 62 + Math.sin(a) * 32, 18 + r() * 8, 16 + r() * 8); } g.fillRect(14, 96, 68, 32); }
+  else if (kind === 2) { for (let y = H - 6; y > 10; y -= 9) blob(48 + Math.sin(y * 0.09 + seed) * 5, y, 22 + Math.sin(y * 0.21 + seed * 2) * 5 + r() * 3, 11); blob(48, 12, 16, 12); }
+  else { blob(48, 44, 38, 34); blob(28, 58, 18, 16); blob(68, 56, 18, 16); g.fillRect(36, 60, 24, 68); blob(48, 122, 30, 12); }
+  const d = g.getImageData(0, 0, W, H).data, by = new Uint8Array(Math.ceil(W * H / 8));
+  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 128) by[i >> 3] |= 1 << (i & 7);
+  let b = ""; for (const v of by) b += String.fromCharCode(v);
+  return { w: W, h: H, b: btoa(b) };
+}
+function moundShape(ci, x0, x1, E, BASE) {   // 숲 덩어리의 몸통: 윤곽을 따라 낮게 부푼 언덕
+  const W = 220, H = 110, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#000";
+  let top = 1; for (let x = x0; x <= x1; x += 0.005) top = Math.min(top, envAt(x, E));
+  const fall = u => { const m = Math.min(u, 1 - u) / 0.18; return m >= 1 ? 1 : m * m * (3 - 2 * m); };
+  g.beginPath(); g.moveTo(0, H);
+  for (let i = 0; i <= 60; i++) { const u = i / 60, x = x0 + (x1 - x0) * u, e = (BASE - envAt(x, E)) / (BASE - top); g.lineTo(u * W, H - H * (0.25 + 0.75 * Math.min(1, e * 1.1)) * fall(u)); }
+  g.lineTo(W, H); g.fill();
   const d = g.getImageData(0, 0, W, H).data, by = new Uint8Array(Math.ceil(W * H / 8));
   for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 128) by[i >> 3] |= 1 << (i & 7);
   let b = ""; for (const v of by) b += String.fromCharCode(v);
   return { w: W, h: H, b: btoa(b) };
 }
 function forest(T, scene, wy, style) {
-  const keep = new T.Plane(new T.Vector3(0, 1, 0), -wy), under = new T.Plane(new T.Vector3(0, -1, 0), wy), cache = {}, list = [];
-  const base = (seed, pal) => { const key = seed + ":" + pal; if (!cache[key]) {
-    const j = jellyShape3D(T, { id: "tree" + style + seed + pal, name: "t", pal, shape: treeShape(seed, style), feat: [], answers: {}, island: true });
-    j.grp.updateMatrixWorld(true); cache[key] = { g: j.grp, bb: new T.Box3().setFromObject(j.grp) }; } return cache[key]; };
-  const pals = [[0, 4, 2], [2, 0, 3], [1, 4, 0]], r = rngOf("forest" + style);
-  FOREST_CLUMPS.forEach(([x0, x1, dist], ci) => {
-    const step = style === 2 ? 0.022 : style === 1 ? 0.04 : 0.034;
-    for (let x = x0; x <= x1; x += step * (0.7 + r() * 0.6)) for (let layer = 0; layer < 3; layer++) {   // 뒤 줄은 선까지, 앞 줄은 낮게
-      const top = envAt(x), e = 0.55 - top; if (e < 0.03) continue;
-      const tTop = 0.55 - e * (layer === 0 ? 0.98 : layer === 1 ? 0.6 + r() * 0.25 : 0.3 + r() * 0.25);
-      const wF = (style === 2 ? 0.03 : style === 1 ? 0.075 : 0.06) * (0.8 + r() * 0.5) * (layer === 0 ? 1 : 0.85);
-      const b0 = base(1 + Math.floor(r() * 2), pals[ci][Math.floor(r() * 3)]), hi = b0.g.clone();
-      hi.traverse(o => { if (o.material) o.material.clippingPlanes = [keep]; });
-      const lo = hi.clone(); lo.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.clippingPlanes = [under]; o.material.transparent = true; o.material.opacity = 0.72; } });
-      scene.add(hi, lo); list.push({ hi, lo, bb: b0.bb, x0: x - wF / 2, x1: x + wF / 2, top: tTop, dist: dist + (layer - 1) * -3 + (r() - 0.5) * 3, y: 0, ph: r() * 6.28, sway: (r() - 0.5) * 0.25 });
+  // 덩어리마다 한 색: 낮은 몸통 하나 + 그 위로 겹겹이 솟아 녹아 붙은 봉우리(나무)들 → 하나의 뭉친 젤리
+  const keep = new T.Plane(new T.Vector3(0, 1, 0), -wy), under = new T.Plane(new T.Vector3(0, -1, 0), wy), list = [], BASE = 0.6, pals = [0, 4, 2, 3, 1, 4, 0], cache = {};
+  const add = (grp, x0, x1, top, dist, kind) => { grp.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(grp), hi = grp.clone();
+    hi.traverse(o => { if (o.material) o.material.clippingPlanes = [keep]; });
+    const lo = hi.clone(); lo.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.clippingPlanes = [under]; o.material.transparent = true; o.material.opacity = 0.72; } });
+    scene.add(hi, lo); list.push({ hi, lo, bb, x0, x1, top, dist, kind, y: 0, ph: list.length * 0.9 }); };
+  FOREST_CLUMPS.forEach(([x0, x1, dist, , E], ci) => {
+    const pal = pals[ci], r = rngOf("lobes" + style + ci);
+    let topAll = 1; for (let x = x0; x <= x1; x += 0.005) topAll = Math.min(topAll, envAt(x, E));
+    try { add(jellyShape3D(T, { id: "mound" + ci, name: "m", pal, shape: moundShape(ci, x0, x1, E, BASE), feat: [], answers: {}, island: true, vol: true, L: 90 }).grp, x0, x1, BASE - (BASE - topAll) * 0.36, dist + 3, "m"); } catch (e) { console.error(e); }   // 몸통은 낮고 조금 뒤에: 봉우리가 가려지지 않게
+    const step = style === 2 ? 0.024 : style === 1 ? 0.03 : 0.028;
+    for (let x = x0 + step; x < x1 - step * 0.5; x += step * (0.7 + r() * 0.4)) {
+      const u = (x - x0) / (x1 - x0), f = Math.min(1, Math.min(u, 1 - u) / 0.15), e = (BASE - envAt(x, E)) * (0.4 + 0.6 * f); if (e < 0.03) continue;
+      for (let layer = 0; layer < 2; layer++) {
+        const tt = BASE - e * (layer ? 0.55 + r() * 0.25 : 0.88 + r() * 0.12), seed = 1 + Math.floor(r() * 2), key = style + ":" + seed + ":" + pal;
+        if (!cache[key]) cache[key] = jellyShape3D(T, { id: "lobe" + key, name: "l", pal, shape: treeShape(seed, style), feat: [], answers: {}, island: true, vol: true, L: 48 }).grp;   // 봉우리는 가볍게
+        const wF = step * (style === 2 ? 1.25 : 1.7) * (0.85 + r() * 0.35);
+        add(cache[key], x - wF / 2, x + wF / 2, tt, dist + (layer ? -1.5 : 0.5) + (r() - 0.5) * 2, "l");
+      }
     }
   });
   const v = new T.Vector3(), at = (cam, nx, ny, z) => { v.set(nx, ny, 0.5).unproject(cam).sub(cam.position); const t = (z - cam.position.z) / v.z; return { x: cam.position.x + v.x * t, y: cam.position.y + v.y * t }; };
@@ -1600,14 +1644,14 @@ function forest(T, scene, wy, style) {
       const px = cam.position.x, ry = cam.rotation.y; cam.position.x = 0; cam.rotation.y = 0; cam.updateMatrixWorld(true);
       for (const q of list) {
         const z = cam.position.z - q.dist, L = at(cam, q.x0 * 2 - 1, 0, z), Rt = at(cam, q.x1 * 2 - 1, 0, z), Tp = at(cam, (q.x0 + q.x1) - 1, 1 - 2 * q.top, z);
-        const b = q.bb, Wb = b.max.x - b.min.x, Hb = b.max.y - b.min.y, sy = Math.max(0.05, Tp.y - wy) / (0.9 * Hb), sx = Math.max((Rt.x - L.x) / Wb, sy * (style === 2 ? 0.18 : 0.35)), sz = Math.min(sx, sy);
-        q.y = wy - (b.min.y + 0.1 * Hb) * sy;
-        q.hi.scale.set(sx, sy, sz); q.hi.position.set((L.x + Rt.x) / 2 - (b.min.x + b.max.x) / 2 * sx, q.y, z); q.hi.rotation.z = q.sway * 0.3;
-        q.lo.scale.set(sx, -sy, sz); q.lo.position.set(q.hi.position.x, 2 * wy - q.y, z); q.lo.rotation.z = -q.sway * 0.3;
+        const b = q.bb, Wb = b.max.x - b.min.x, Hb = b.max.y - b.min.y, sy = Math.max(0.1, Tp.y - wy) / (0.88 * Hb), sx = Math.max((Rt.x - L.x) / Wb, q.kind === "l" ? sy * 0.3 : 0), sz = q.kind === "m" ? Math.min(sx, sy) * 0.4 : Math.min(sx, sy) * 0.9;
+        q.y = wy - (b.min.y + 0.12 * Hb) * sy;
+        q.hi.scale.set(sx, sy, sz); q.hi.position.set((L.x + Rt.x) / 2 - (b.min.x + b.max.x) / 2 * sx, q.y, z);
+        q.lo.scale.set(sx, -sy, sz); q.lo.position.set(q.hi.position.x, 2 * wy - q.y, z);
       }
       cam.position.x = px; cam.rotation.y = ry;
     },
-    tick: t => list.forEach(q => { const d = Math.sin(t * 0.35 + q.ph) * 0.06; q.hi.position.y = q.y + d; q.lo.position.y = 2 * wy - q.y - d; }),
+    tick: t => list.forEach(q => { const d = Math.sin(t * 0.3 + q.ph) * 0.08; q.hi.position.y = q.y + d; q.lo.position.y = 2 * wy - q.y - d; }),
   };
 }
 
@@ -1654,7 +1698,8 @@ function introWater(cv) {
       scene.add(new T.HemisphereLight(0xffffff, 0x7fa83a, 0.45));
       const { wN, water } = makeWater(T); water.position.y = -2.6; scene.add(water);
       ren.localClippingEnabled = true;
-      const isl = window.__FOREST ? forest(T, scene, -2.6, window.__FOREST) : islands(T, scene, -2.6);
+      const WY = window.__FOREST ? -3.4 : -2.6; water.position.y = WY;   // 숲 시안: 수면을 조금 낮춤
+      const isl = window.__FOREST ? forest(T, scene, WY, window.__FOREST) : islands(T, scene, WY);
       const cam = new T.PerspectiveCamera(58, 1, 0.05, 300); cam.position.set(0, 1.4, 15); cam.rotation.x = -0.06; scene.add(cam);
       const size = () => { const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 72 : 58; cam.updateProjectionMatrix(); isl.layout(cam); };
       size(); addEventListener("resize", size);
@@ -1664,7 +1709,7 @@ function introWater(cv) {
         ren.render(scene, cam); raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);
       introWater.cleanup = () => { removeEventListener("resize", size); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(mt => { if (mt.map) mt.map.dispose(); mt.dispose(); }); }); ren.dispose(); };
-    } catch (e) { cv.style.display = "none"; }
+    } catch (e) { console.error("introWater", e && e.stack); cv.style.display = "none"; }
   };
   if (window.THREE) go();
   else { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.onload = go; s.onerror = () => { cv.style.display = "none"; }; document.head.appendChild(s); }
@@ -2363,7 +2408,7 @@ addEventListener("resize", () => { if (!novel.hidden) layoutBoxes(); });
 }
 if (document.fonts) document.fonts.ready.then(() => { if (!novel.hidden) layoutBoxes(); });
 function paint(it) {
-  curItem = it; nvTitle.textContent = it.eng; nvSub.textContent = it.llm ? it.title : ""; nvSub.hidden = !(it.llm && it.title);
+  curItem = it; nvTitle.textContent = it.eng || "???";   // 이름 기억을 뗐으면 ??? nvSub.textContent = it.llm ? it.title : ""; nvSub.hidden = !(it.llm && it.title);
   nvBody.textContent = "";
   let gaps = 0, gi = 0;
   const flush = () => {   // 이어서 비어 있는 자리는 하나의 비정형 도형으로 (두 문단 사이)
@@ -2483,7 +2528,7 @@ function refreshNovel() {   // 열려 있는 소설을 지금 남은 기억으�
   const keys = new Set(it.paras.flatMap(p => (p.units || []).map(u => u.key).filter(Boolean)));
   const spans = [...nvBody.querySelectorAll("span[data-k]")], have = new Set(spans.map(s => s.dataset.k));
   const gone = spans.filter(s => !keys.has(s.dataset.k)), added = [...keys].some(k => !have.has(k));
-  items = [it]; curItem = it; it.state = "done";
+  items = [it]; curItem = it; it.state = "done"; nvTitle.textContent = it.eng || "???";   // 이름 기억을 떼면 제목도 바로 ???
   if (!gone.length) { if (added) { paint(it); art.scrollTop = top; } return; }
   gone.forEach(popOut);
   setTimeout(() => { if (added) { paint(it); art.scrollTop = top; } else { nvNote.textContent = it.note; novelText = [it.title, "", ...it.paras.flatMap(p => [p.units.map(u => u.t).join(" "), ""])].join("\n"); } }, 520);
@@ -3292,7 +3337,7 @@ function jellyShape3D(THREE, rec) {
   if (bot && (el || er)) for (let k = 1; k <= eb; k++) for (let x = 0; x < sw; x++) if (sm[(sh0 - 1) * sw + x] && x < el + 2) sm[(sh0 - 1 + k) * sw + x] = sm[(sh0 - 1 + k) * sw + x] || 0;
   const bit = (x, y) => (x < 0 || y < 0 || x >= sw || y >= sh) ? 0 : sm[y * sw + x];
   // 격자: 긴 쪽 130칸, 가장자리에 여백
-  const PAD = 0.08, L = 130, gw = Math.round(L * (sw / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2, gh = Math.round(L * (sh / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2;
+  const PAD = 0.08, L = rec.L || 130, gw = Math.round(L * (sw / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2, gh = Math.round(L * (sh / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2;
   const m = new Float32Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const u = (x / (gw - 1) * (1 + 2 * PAD) - PAD) * sw - 0.5, v = (y / (gh - 1) * (1 + 2 * PAD) - PAD) * sh - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0;
@@ -3312,7 +3357,7 @@ function jellyShape3D(THREE, rec) {
   const f1 = new Float32Array(gw * gh), f2 = new Float32Array(gw * gh);
   for (let i = 0; i < f1.length; i++) { const sd = inside[i] ? din[i] - 0.5 : -(dout[i] - 0.5); f1[i] = Math.max(0, Math.min(1, 0.5 + sd * 0.5)); f2[i] = inside[i] ? din[i] / Dm : 0; }
   const E = 1.2, Wd = 2 * E * gw / Math.max(gw, gh), Hd = 2 * E * gh / Math.max(gw, gh);   // 긴 쪽 2.4
-  const solid = !rec.island && (rec.solid != null ? rec.solid : rngOf("solid" + (rec.id || rec.name))() < 0.25);   // 넷 중 하나: 단색, 옆에서 봐도 통통한 덩어리
+  const solid = rec.vol || !rec.island && (rec.solid != null ? rec.solid : rngOf("solid" + (rec.id || rec.name))() < 0.25);   // 넷 중 하나: 단색, 옆에서 봐도 통통한 덩어리
   const cell = Wd / gw, K = cell * (0.75 + (1 - hd) * 0.45) * (solid ? 2.7 : 1), M0 = 0.5;   // 두께: 말랑할수록 통통
   let dh = din, Dh = Dm;   // 통통한 덩어리는 두께가 커서 거리의 계단이 주름으로 보임 → 더 부드럽게
   if (solid) { dh = boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 3), gw, gh, 3), gw, gh, 2); Dh = 1; for (let i = 0; i < dh.length; i++) if (inside[i]) { dh[i] = Math.min(dh[i], din[i] + 0.0); Dh = Math.max(Dh, dh[i]); } }
