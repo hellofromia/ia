@@ -928,7 +928,7 @@ function tear(ptr) {
   use(grabP);
   const P = grabP, p = grabbing;
   const before = []; for (let i = 0; i < NP; i++) before[i] = alive[i] && i !== p ? sentOf(i) : null;
-  alive[p] = false; pS[p].v -= 2.4; wob.v += 1.3;
+  alive[p] = false; pS[p].v -= 2.4; wob.v += 1.3; (P.torn = P.torn || []).push(p);   // 뗀 순서 (막 뗀 기억은 소설에서 흐려졌다가 사라짐)
   // 연결돼 있던 기억은 남지만 문장이 바뀜: 그 조각이 잠깐 밝아짐
   for (let i = 0; i < NP; i++) if (before[i] !== null && sentOf(i) !== before[i]) glow[i] = 1;
   const dx = ptr.x - grabPt.x, dy = ptr.y - grabPt.y, d = Math.hypot(dx, dy) || 1;
@@ -2137,14 +2137,18 @@ function groupsOf(C) {
   return g;
 }
 // 누를 때의 남은 기억을 사람마다 따로 담아 둠 (소설이 써지는 동안 상태가 바뀌어도 영향 없게)
-function storyItem(C, isAlive, rained) {
+function storyItem(C, isAlive, rained, torn) {
   const left = [], fb = [];   // fb: 문단마다 { units: [{ t, hi }], lost: 사라진 개수 }
   const idOf = m => m === "N" ? C.nameId : m, has = m => !!isAlive(C.PIECE_OF[idOf(m)]);
   const who = has("N") ? C.name : (C.pron || (C.name === "엘리오" ? "그" : "그녀"));
   const fill = t => t.replace(/\{N(?::([^}]*))?\}/g, (_, j) => who + (j ? josa(who, j) : ""));
   let total = C.NP;
   for (let n = 1; n <= C.NP; n++) if (isAlive(C.PIECE_OF[n])) left.push(C.text(n));
-  const story = (NV_LANG === "en" && C.mkEn && C.mkEn()) || C.story || STORIES[C.name];
+  const tl = torn || [];
+  const stateOf = k => { const n = k === "N" ? C.nameId : QID[k], p = C.PIECE_OF[n]; if (p == null) return "g"; if (isAlive(p)) return "a";
+    const i = tl.lastIndexOf(p); return i >= 0 && i >= tl.length - BLUR_N ? "b" : "g"; };
+  const story = C.storyFn ? null : (NV_LANG === "en" && C.mkEn && C.mkEn()) || C.story || STORIES[C.name];
+  if (C.storyFn) fb.push(...C.storyFn(stateOf, NV_LANG));
   if (story) for (const para of story) {
     const units = [], lostIds = []; let lost = 0;
     for (const [m, t, need] of para) {
@@ -2162,7 +2166,7 @@ function storyItem(C, isAlive, rained) {
 }
 function snapshot(P) {
   use(P);
-  const it = storyItem(P.C, i => alive[i], P.rained);
+  const it = storyItem(P.C, i => alive[i], P.rained, P.torn);
   // 문단 사이 빈 자리마다, 그 기억들이 떨어져 나가 몸에 비어 버린 자리의 모양을 그대로 떠 둠
   const runs = []; let run = [];
   for (const f of it.fb) { if (f.units.length && run.length) { runs.push(run); run = []; } run.push(...f.lostIds); }
@@ -2708,6 +2712,127 @@ function makeLayout() {
     roff: Array.from({ length: 6 }, () => +(Math.random() * 0.3).toFixed(3)) };
 }
 // 답(ans: 키 → 문자열, null = 잘 모르겠어요, 없음 = 아직 안 물어봄)으로 인물을 만듦
+// ---- 새 소설 (하루 저녁의 틀 + 여러 기억을 엮은 문장 + 막 뗀 기억은 흐려졌다가 사라짐) ----
+// 문단 = 문장들, 문장 = 고를 수 있는 버전들(위에서부터). {키} 답, {키|조사} 답+조사, {키~조사} 조사만, {N} 이름
+// 기억이 남아 있으면 그대로, 막 뗐으면(최근 BLUR_N개) 흐린 말로, 그 전에 뗐으면 그 기억이 든 버전은 못 씀
+const BLUR_N = 2;
+const NOVEL_KO = [
+  [["하루가 몸에 붙은 채로 집에 돌아온다."],
+   ["{today} 그 일이 아직 손끝에 묻어 있다."],
+   ["{recent1} 그 생각을 하면 몸이 조금 출렁인다."],
+   ["{recent2}"],
+   ["요즘은 {annoy|이} 자꾸 거슬린다. 거슬린다는 건 아직 신경을 쓴다는 뜻이다."]],
+  [["{live}의 문을 연다. {companion|이} 먼저 와 있다.", "{live}의 문을 연다.", "문을 열면 {companion|이} 먼저 와 있다."],
+   ["{days|으로} 꽉 찬 하루가 그제야 몸에서 조금씩 떨어진다."],
+   ["숨이 막히는 날엔 {place}까지 걸어간다. 거기서 {friend|을} 만나면, 대단한 얘기 없이도 몸이 가벼워진다.", "숨이 막히는 날엔 {place}까지 걸어간다.", "요즘은 {friend|와} 자주 만난다. 대단한 얘기는 하지 않는다. 그래서 오래 만난다."],
+   ["기분이 가라앉는 날엔 {food|을} 먹는다. 대부분의 기분은 그걸로 조금 덮인다."]],
+  [["불을 끄고 누우면 사람들이 나를 부르는 말이 떠오른다. ‘{word}’. 반쯤만 맞는 말이다."],
+   ["나는 {good|은} 잘하는 편인데, {bad|은} 영 서툴다. 서툰 일 앞에서는 몸이 한쪽으로 기운다.", "나는 {good|은} 잘하는 편이다.", "{bad|은} 영 서툴다. 서툰 일 앞에서는 몸이 한쪽으로 기운다."],
+   ["요즘은 {like|을} 좋아한다. 좋아하는 게 하나 있으면 하루가 덜 흘러내린다."],
+   ["{fear|이} 무섭다. 그 생각이 들면 몸이 단단하게 굳고, 나는 속으로 ‘{motto}’{motto~이라고} 말한다.", "{fear|이} 무섭다. 그 생각이 들면 몸이 단단하게 굳는다.", "힘든 날엔 속으로 ‘{motto}’{motto~이라고} 말한다. 꼭 맞는 말이어서가 아니라, 말하는 동안은 버틸 수 있어서다."],
+   ["{season|이} 오면 몸이 조금 묽어진다."]],
+  [["잠이 들 듯 말 듯할 때면, 아주 먼 데서 냄새 같은 것이 온다."],
+   ["{homeSense}. {home}에서 자란 몸은 아직 그걸 기억한다.", "나는 {home}에서 태어나고 자랐다.", "{homeSense}. 어디서 온 건지 몸은 기억한다."],
+   ["그 집에는 {family|이} 있었다. 그때는 그 자리가 영원할 줄 알았다."],
+   ["{child} {childBook|을} 질리지도 않고 보던 때였다.", "{child}", "그땐 {childBook|을} 질리지도 않고 봤다."],
+   ["같이 놀던 {childFriend|과}는 연락이 끊긴 지 오래다. 얼굴은 흐릿한데 그리움은 이상하게 또렷하다."]],
+  [["{leave}, 나는 처음 그 집을 떠났다. 그 뒤로 몸은 몇 번이나 모양을 바꿨다."],
+   ["한때는 {pastHouse|와} 함께 살았다. 같이 사는 동안 우리는 자주 서로에게 들러붙었다."],
+   ["지금 가장 소중한 사람은 {precious|이다}. 그 이름을 떠올리면 몸이 조금 덜 흔들린다."]],
+  [["언젠가는 {dream} 싶다. 십 년 뒤엔 {future}에 있고 싶다. 아직은 속으로만 말하는 날이 더 많다.", "언젠가는 {dream} 싶다. 아직은 속으로만 말하는 날이 더 많다.", "십 년 뒤엔 {future}에 있고 싶다."],
+   ["올해 나는 {age}살이다. 몸은 그만큼 굳었지만, 아직 출렁일 데가 남아 있다."],
+   ["나를 만든 문장이 하나 있다. ‘{keep}’"],
+   ["내 이름은 {N|이다}. 몸의 어디를 떼어 내도, 그 이름은 가장 안쪽에 남아 있다."],
+   ["오늘도 나는 {live}의 불을 끄고 눕는다.", "오늘도 나는 불을 끄고 눕는다."]],
+];
+const NOVEL_EN = [
+  [["I come home with the day still stuck to my body."],
+   ["{today} It is still on my fingertips."],
+   ["{recent1} Thinking about it makes my body wobble a little."],
+   ["{recent2}"],
+   ["Lately {annoy} keeps getting on my nerves. Being bothered means I still care."]],
+  [["I open the door of {live}. {companion} is already there.", "I open the door of {live}.", "When I open the door, {companion} is already there."],
+   ["A day packed with {days} finally starts to come off my body."],
+   ["On days I can't breathe, I walk to {place}. If I meet {friend} there, my body gets lighter without anything big being said.", "On days I can't breathe, I walk to {place}.", "Lately I see {friend} often. We don't talk about anything big. That's why it lasts."],
+   ["On days my mood sinks, I eat {food}. Most moods get covered up a little by it."]],
+  [["When I turn off the light and lie down, the word people use for me comes back. ‘{word}’. Only half true."],
+   ["I'm fairly good at {good}, but hopeless at {bad}. In front of things I'm bad at, my body leans to one side.", "I'm fairly good at {good}.", "I'm hopeless at {bad}. In front of things I'm bad at, my body leans to one side."],
+   ["Lately I like {like}. Having one thing you like keeps the day from dripping away."],
+   ["{fear} scares me. When I think of it my body hardens, and I say to myself, ‘{motto}’.", "{fear} scares me. When I think of it my body hardens.", "On hard days I say to myself, ‘{motto}’. Not because it's exactly right, but because I can hold on while I say it."],
+   ["When {season} comes, my body turns a little runny."]],
+  [["On the edge of sleep, something like a smell arrives from very far away."],
+   ["{homeSense}. A body raised in {home} still remembers it.", "I was born and raised in {home}.", "{homeSense}. My body remembers where it came from."],
+   ["That house had {family}. Back then I thought it would stay that way forever."],
+   ["{child} Those were the days I watched {childBook} without ever getting tired of it.", "{child}", "Back then I watched {childBook} without ever getting tired of it."],
+   ["I lost touch with {childFriend}, who I used to play with, long ago. The face is blurry, but the missing is strangely clear."]],
+  [["I first left that house: {leave}. Since then my body has changed shape more than once."],
+   ["Once I lived with {pastHouse}. While we lived together, we often stuck to each other."],
+   ["The most precious person to me now is {precious}. When I think of that name, my body shakes a little less."]],
+  [["Someday I want to {dream}. Ten years from now, I want to be in {future}. For now I mostly say it only to myself.", "Someday I want to {dream}. For now I mostly say it only to myself.", "Ten years from now, I want to be in {future}."],
+   ["This year I am {age}. My body has stiffened that much, but there is still somewhere left to wobble."],
+   ["There is one sentence that made me. ‘{keep}’"],
+   ["My name is {N}. Whatever part of my body is torn away, that name stays at the very center."],
+   ["Tonight again, I turn off the light in {live} and lie down.", "Tonight again, I turn off the light and lie down."]],
+];
+// 막 뗀 기억이 남기는 흐린 말
+const VAGUE_KO = { home: "어딘가", homeSense: "무슨 냄새", family: "누군가", childBook: "무언가", childFriend: "누군가", leave: "언젠가", precious: "누군가", good: "뭔가", bad: "뭔가",
+  word: "무슨 말", motto: "어떤 말", fear: "무언가", dream: "무언가 하고", future: "어딘가", like: "무언가", live: "어딘가", companion: "누군가", days: "무언가", friend: "누군가",
+  place: "어딘가", pastHouse: "누군가", season: "어느 계절", food: "무언가", keep: "어떤 문장", annoy: "무언가" };
+const VAGUE_EN = { home: "somewhere", homeSense: "Some smell", family: "someone", childBook: "something", childFriend: "someone", leave: "at some point", precious: "someone", good: "something", bad: "something",
+  word: "some word", motto: "some words", fear: "Something", dream: "do something", future: "somewhere", like: "something", live: "somewhere", companion: "someone", days: "something", friend: "someone",
+  place: "somewhere", pastHouse: "someone", season: "some season", food: "something", keep: "some sentence", annoy: "something" };
+// 문장째 흐려지는 기억 (혼자 쓰일 때)
+const VSENT_KO = { today: "여기 오기 전에 뭘 했더라. 벌써 흐릿하다.", recent1: "최근에 웃긴 일이 있었는데, 무슨 일이었는지 흐릿하다.", recent2: "그 밖에도 뭔가 있었던 것 같은데.",
+  child: "어릴 적 장면 하나가 있었는데, 이제는 모서리만 남았다.", N: "내 이름이 뭐였더라. 입안에서 맴돌기만 한다.", age: "올해 몇 살이더라. 몸이 먼저 나이를 잊는다." };
+const VSENT_EN = { today: "What did I do before coming here? It's already blurry.", recent1: "Something funny happened lately, but what it was is blurry.", recent2: "There was something else too, I think.",
+  child: "There was one scene from childhood. Only its corners are left now.", N: "What was my name again? It just circles in my mouth.", age: "How old am I this year? My body forgets its age first." };
+function makeStoryFn(vals, name) {
+  return (stateOf, lang) => {
+    const en = lang === "en", T = en ? NOVEL_EN : NOVEL_KO, VG = en ? VAGUE_EN : VAGUE_KO, VS = en ? VSENT_EN : VSENT_KO, RX = /\{(\w+)(?:([|~])([^}]*))?\}/g;
+    const val = k => { if (k === "N") return name; const v = vals[k]; if (typeof v !== "string") return v; if (!en) return v;
+      const t = TR[v] || v; return QS[QID[k]] && QS[QID[k]].free ? endDot(t.charAt(0).toUpperCase() + t.slice(1)) : t.replace(/[.。]$/, ""); };
+    const sentOnly = k => k === "N" || k === "age" || (QS[QID[k]] && QS[QID[k]].free);
+    const paras = [], noDone = new Set();
+    T.forEach((para, pi) => {
+      const units = [], lostIds = [];
+      para.forEach((vers, si) => {
+        // 남은(또는 흐려진) 기억을 모두 담도록 버전을 고름: 가장 많이 담는 버전부터, 못 담은 기억은 다른 버전으로 한 번 더
+        const allKeys = new Set(), cand = [];
+        vers.forEach((v, vi) => {
+          const keys = [...new Set([...v.matchAll(RX)].map(m => m[1]))]; keys.forEach(k => allKeys.add(k));
+          let ok = true, sc = 0, sig = "";
+          for (const k of keys) { const st = stateOf(k), vv = val(k);
+            if (typeof vv !== "string" || st === "g") { ok = false; break; }
+            if (st === "b" && sentOnly(k) && keys.length > 1) { ok = false; break; }
+            sc += st === "a" ? 1 : 0.9; sig += k + st; }
+          if (ok) cand.push({ v, vi, keys, sig, sc });
+        });
+        const picked = [], covered = new Set();
+        for (;;) { let best = null; for (const c of cand) { if (picked.includes(c) || !c.keys.length || c.keys.some(k => covered.has(k))) continue; if (!best || c.sc > best.sc) best = c; }
+          if (!best) break; picked.push(best); best.keys.forEach(k => covered.add(k)); }
+        if (!picked.length) { const fr = cand.find(c => !c.keys.length); if (fr) picked.push(fr); }
+        picked.sort((x, y) => x.vi - y.vi);
+        for (const best of picked) {
+          let t;
+          if (best.keys.length === 1 && stateOf(best.keys[0]) === "b" && sentOnly(best.keys[0])) t = VS[best.keys[0]];
+          else t = best.v.replace(RX, (_, k, op, j) => { const w = stateOf(k) === "b" ? (VG[k] || val(k)) : val(k);
+            if (!op) return w; if (en) return op === "|" ? w : ""; return op === "|" ? w + josa(w, j) : josa(w, j); });
+          if (en) t = t.replace(/(^|[.?!’]\s+)([a-z])/g, (_, a, c) => a + c.toUpperCase());
+          units.push({ t, hi: best.keys.length > 0, key: `s${pi}.${si}.${best.vi}.${best.sig}` });
+        }
+        for (const k of allKeys) {   // '없음'으로 답한 기억: 남아 있으면 그 자리에 대신 쓰는 문장
+          if (k === "N" || vals[k] !== null || noDone.has(k)) continue; noDone.add(k);
+          const st = stateOf(k); if (st === "a") units.push({ t: en ? (NO_E[k] || QS[QID[k]].no) : QS[QID[k]].no, hi: true, key: "n" + k });
+          else if (st === "g") lostIds.push(QID[k]);
+        }
+        for (const k of allKeys) if (k !== "N" && typeof vals[k] === "string" && stateOf(k) === "g") lostIds.push(QID[k]);
+      });
+      paras.push({ units: units.some(u => u.hi) ? units : [], lost: lostIds.length, lostIds: [...new Set(lostIds)] });
+    });
+    return paras;
+  };
+}
+
 function buildCustom(ans, layout) {
   const name = clean(ans.name) || "젤리", vals = {};
   QS.forEach((q, i) => { if (!i || !(q.k in ans)) return; const a = ans[q.k]; vals[q.k] = a === null ? null : (q.free ? endDot(clean(a)) : clean(a).replace(q.num ? /\s*(살|세)$/ : /$^/, "")); });
@@ -2731,7 +2856,7 @@ function buildCustom(ans, layout) {
     return [QID[k], t === "{v}" ? vf : t.startsWith("{v}") ? cap(t.replace(/\{v\}/g, vf)) : t.replace(/\{v\}/g, vf)];
   }).filter(Boolean));
   storyEn.forEach(p => { for (let i = p.length - 1; i >= 0; i--) if (p[i][0] === 0 && p[i][2].includes(-1)) p.splice(i, 1); }); return storyEn; };   // 번역이 나중에 도착해도 다시 만들 수 있게
-  return buildChar({ mkEn, vals: Object.values(vals).filter(v => typeof v === "string"), id: "me", nameIdAt: NAME_ID, name, eng: romanize(name), pron: "그", story,   // 이름 번호는 질문 수와 상관없이 고정 (뺀 질문이 있어도 겹치지 않게)
+  return buildChar({ storyFn: makeStoryFn(vals, name), mkEn, vals: Object.values(vals).filter(v => typeof v === "string"), id: "me", nameIdAt: NAME_ID, name, eng: romanize(name), pron: "그", story,   // 이름 번호는 질문 수와 상관없이 고정 (뺀 질문이 있어도 겹치지 않게)
     text: n => mems[n] || "", passage: n => mems[n] || "",
     ringN: layout.ringN.slice(), order: layout.order.slice(), weight: layout.weight.map(a => a.slice()), roff: layout.roff.slice() });
 }
@@ -2900,7 +3025,7 @@ function recordOf() {
   let Rb = null;
   if (P && P.core.init) { let m = 0; for (const r of P.Rb) m = Math.max(m, r); if (m > 0) Rb = Array.from(P.Rb, r => +(r / m).toFixed(3)); }
   const rec = { v: 1, id: (ASK.rec && ASK.rec.id) || uid(), name: C.name, eng: C.eng, pal: ASK.pal, answers: ASK.ans, layout: ASK.layout,
-    alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), rained: !!(P && P.rained), Rb, created: (ASK.rec && ASK.rec.created) || Date.now() };
+    alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), torn: P && P.torn ? P.torn.slice() : [], rained: !!(P && P.rained), Rb, created: (ASK.rec && ASK.rec.created) || Date.now() };
   try { Object.assign(rec, shapeSnap(P, (ASK.rec && ASK.rec.face) || null)); } catch (e) {}
   return rec;
 }
@@ -3359,7 +3484,7 @@ let nvRec = null;
 function openRecordNovel(rec) {
   nvRec = rec;
   const C = buildCustom(rec.answers || {}, rec.layout), al = rec.alive || [];
-  const it = storyItem(C, i => !!al[i], !!rec.rained);
+  const it = storyItem(C, i => !!al[i], !!rec.rained, rec.torn);
   galMode = true; novel.classList.add("gal"); novel.hidden = false;
   items = [it]; nvTabs.hidden = true; paint(it); generate(it);
 }
@@ -3370,11 +3495,11 @@ document.getElementById("nvGal").addEventListener("click", async () => { clearTi
 
 // 시작: 모아 보기만 / 데모(#demo)는 예시 답으로 바로 채우고 / 나머지는 질문부터
 if (GAL_ONLY) { stopBtn.hidden = true; openGallery(); }
-else if (RESUME && mineRec()) {   // My Jelly: 저장된 답으로 질문 없이, 기억을 모두 되찾은 젤리로 다시 떼기 (모아 보기에는 같은 젤리로 갱신)
+else if (RESUME && mineRec()) {   // My Jelly: 저장된 답으로 질문 없이, 기억을 모두 되찾은 젤리로 다시 떼기 (새 기록으로 저장, 예전 젤리도 남음)
   const { m, r } = mineRec();
-  askStart(); ASK.layout = r.layout; ASK.pal = (r.pal | 0) % 5; ASK.token = m.token || ASK.token; setCustomChar();
+  askStart(); ASK.layout = r.layout; ASK.pal = (r.pal | 0) % 5; setCustomChar();
   for (const q of QA.map(i => QS[i])) askAnswer(q.k in r.answers && r.answers[q.k] !== null ? r.answers[q.k] : (q.k === "name" ? (r.name || "젤리") : null));
-  ASK.rec = { id: m.id, created: r.created }; ASK.resume = true; askBegin();
+  ASK.rec = { face: r.face || null }; ASK.resume = false; askBegin();   // 새 기록으로 시작 (예전 젤리는 모아 보기에 그대로 남음)
 }
 else if (SKIP_ASK || (DEMO && location.hash !== "#demoask" && location.hash !== "#demointro")) {
   if (SKIP_ASK) Store.remote = false;
