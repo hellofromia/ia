@@ -152,7 +152,7 @@
   #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: 5vh; margin: 0; pointer-events: none; }
   #gallery.world #galHead button { pointer-events: auto; }
   @media (hover: none) { #gallery.world #galHint { display: none !important; } }
-  #gallery.world #galHint { display: block; position: absolute; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); white-space: nowrap; margin: 0; font: 400 12px/1.4 var(--font); opacity: 0.7; pointer-events: none; }
+  #gallery.world #galHint { display: block; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); white-space: nowrap; margin: 0; font: 400 12px/1.4 var(--font); opacity: 0.7; pointer-events: none; }
   #gallery.world #galGrid { display: none; }
   #galGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
   .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 18px;
@@ -3503,14 +3503,22 @@ function startWorld(THREE, list) {
   const ripples = [];
   const addRipple = (x, z) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
     r.rotation.x = -Math.PI / 2; r.position.set(x, FLOOR + 0.02, z); r.userData.age = 0; r.renderOrder = 3; scene.add(r); ripples.push(r); };
+  // 가장 작은 젤리 = 'mongswel'의 크기. 이보다 작게 정해진 젤리는 모두 이 크기로 (지금까지 것도, 앞으로 것도)
+  const sizeOf = rec => { const rr = rngOf("p" + (rec.id || rec.name)); return [1.3, 2.2, 3.4, 5.5, 9][rr() * 5 | 0] * (0.9 + rr() * 0.2); };
+  const ref = list.find(r => /mongswel/i.test((r.eng || "") + " " + (r.name || ""))), MIN_SIZE = ref ? sizeOf(ref) : 2.2;
+  const placed = [];   // 놓인 젤리들 (반 이상 겹치지 않게)
   list.forEach(rec => {
     let J; try { J = rec.shape && rec.shape.b ? jellyShape3D(THREE, rec) : jelly3D(THREE, rec); } catch (e) { console.warn(e); return; }
     const { grp, C, alive, hd } = J, rnd = rngOf("p" + (rec.id || rec.name));
-    const size = [1.3, 2.2, 3.4, 5.5, 9][rnd() * 5 | 0] * (0.9 + rnd() * 0.2);   // 크기: 작은 것부터 지금의 3배 가까이까지
-    const a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * R;
+    const size = Math.max(MIN_SIZE, [1.3, 2.2, 3.4, 5.5, 9][rnd() * 5 | 0] * (0.9 + rnd() * 0.2));   // 크기: mongswel부터 지금의 3배 가까이까지
+    let a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * R, py = FLOOR + size * 0.9 + rnd() * rnd() * 16;
     let px = Math.cos(a) * d, pz = Math.sin(a) * d - 6;
-    if (Math.abs(px) < 3.5 + size * 0.8 && pz > -6 - size) pz -= 14 + size * 2;   // 정면(내 젤리가 떠오르는 자리)은 비워 둠
-    grp.position.set(px, FLOOR + size * 0.9 + rnd() * rnd() * 16, pz);
+    const fix = () => { if (Math.abs(px) < 3.5 + size * 0.8 && pz > -6 - size) pz -= 14 + size * 2; };   // 정면(내 젤리가 떠오르는 자리)은 비워 둠
+    fix();
+    const rad = size * 1.1, hit = () => placed.some(q => Math.hypot(q.x - px, q.y - py, q.z - pz) < 0.5 * (q.r + rad));   // 반지름 합의 절반보다 가까우면 반 이상 겹침
+    for (let t = 0; t < 40 && hit(); t++) { a = rnd() * Math.PI * 2; d = 2 + Math.sqrt(rnd()) * R * (1 + t * 0.04); py = FLOOR + size * 0.9 + rnd() * rnd() * 16; px = Math.cos(a) * d; pz = Math.sin(a) * d - 6; fix(); }
+    placed.push({ x: px, y: py, z: pz, r: rad });
+    grp.position.set(px, py, pz);
     grp.rotation.set((rnd() - 0.5) * 0.9, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.6); grp.scale.setScalar(size);
     const nm = nameAlive(C, alive) ? (rec.eng || rec.name) : "???";   // 이름 기억을 떼었으면 ???
     grp.userData = { rec, size, hd, base: grp.position.y, ph: rnd() * 6.28, sp: 0.35 + rnd() * 0.5, spin: (rnd() < 0.5 ? -1 : 1) * (0.05 + rnd() * 0.12),
