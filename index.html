@@ -3145,7 +3145,7 @@ const VSENT_EN = { today: "What did I do before coming here? It's already blurry
 function makeStoryFn(vals, name) {
   return (stateOf, lang) => {
     const en = lang === "en", T = en ? NOVEL_EN : NOVEL_KO, VG = en ? VAGUE_EN : VAGUE_KO, VS = en ? VSENT_EN : VSENT_KO, RX = /\{(\w+)(?:([|~])([^}]*))?\}/g;
-    const val = k => { if (k === "N") return name; const v = vals[k]; if (typeof v !== "string") return v; if (!en) return v;
+    const val = k => { if (k === "N") return en ? NICKS[name] || name : name; const v = vals[k]; if (typeof v !== "string") return v; if (!en) return v;
       const t = TR[v] || v; return QS[QID[k]] && QS[QID[k]].free ? endDot(t.charAt(0).toUpperCase() + t.slice(1)) : t.replace(/[.。]$/, ""); };
     const sentOnly = k => k === "N" || k === "age" || (QS[QID[k]] && QS[QID[k]].free);
     const paras = [], noDone = new Set();
@@ -3204,7 +3204,7 @@ function buildCustom(ans, layout) {
   story.forEach(p => { for (let i = p.length - 1; i >= 0; i--) if (p[i][0] === 0 && p[i][2].includes(-1)) p.splice(i, 1); });
   const mkEn = () => { const storyEn = STORY_E.map(para => para.map(([k, t, need]) => {
     if (k === 0) return [0, t.replace(/\{@(\w+)\}/g, (_, x) => TR[vals[x]] || vals[x] || ""), (need || []).map(x => typeof vals[x] === "string" ? QID[x] : -1)];
-    if (k === "N") return ["N", t.replace("{name}", name + ".").replace("..", ".")];
+    if (k === "N") return ["N", t.replace("{name}", (NICKS[name] || name) + ".").replace("..", ".")];
     if (!(k in vals)) return null;
     if (vals[k] === null) return [QID[k], NO_E[k] || QS[QID[k]].no];
     const ve = TR[vals[k]] || vals[k], vf = QS[QID[k]].free ? endDot(ve.charAt(0).toUpperCase() + ve.slice(1)) : ve.replace(/[.。]$/, "");
@@ -3212,7 +3212,7 @@ function buildCustom(ans, layout) {
     return [QID[k], t === "{v}" ? vf : t.startsWith("{v}") ? cap(t.replace(/\{v\}/g, vf)) : t.replace(/\{v\}/g, vf)];
   }).filter(Boolean));
   storyEn.forEach(p => { for (let i = p.length - 1; i >= 0; i--) if (p[i][0] === 0 && p[i][2].includes(-1)) p.splice(i, 1); }); return storyEn; };   // 번역이 나중에 도착해도 다시 만들 수 있게
-  return buildChar({ storyFn: makeStoryFn(vals, name), mkEn, vals: Object.values(vals).filter(v => typeof v === "string"), id: "me", nameIdAt: NAME_ID, name, eng: romanize(name), pron: "그", story,   // 이름 번호는 질문 수와 상관없이 고정 (뺀 질문이 있어도 겹치지 않게)
+  return buildChar({ storyFn: makeStoryFn(vals, name), mkEn, vals: Object.values(vals).filter(v => typeof v === "string"), id: "me", nameIdAt: NAME_ID, name, eng: NICKS[name] || romanize(name), pron: "그", story,   // 이름 번호는 질문 수와 상관없이 고정 (뺀 질문이 있어도 겹치지 않게)
     text: n => mems[n] || "", passage: n => mems[n] || "",
     ringN: layout.ringN.slice(), order: layout.order.slice(), weight: layout.weight.map(a => a.slice()), roff: layout.roff.slice() });
 }
@@ -3297,9 +3297,9 @@ function askStart() {
   stopBtn.hidden = true; novel.hidden = true; WX.at = 0; WX.phase = "wait";
   askEl.hidden = false; askEl.classList.remove("fin"); askShow();
 }
-const NICK_A = ["말랑한", "졸린", "반짝이는", "느긋한", "수줍은", "엉뚱한", "출렁이는", "동그란", "투명한", "새콤한", "녹아내리는", "말없는"];
-const NICK_B = ["젤리", "푸딩", "곰", "구름", "두부", "물방울", "복숭아", "해파리", "달팽이", "떡", "양말", "감자"];
-const randNick = () => NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0];
+const NICKS = {"브라이언": "Brian", "민지": "Minji", "서연": "Seoyeon", "에밀리": "Emily", "토마스": "Thomas", "하루토": "Haruto", "루시아": "Lucia", "다니엘": "Daniel", "지호": "Jiho", "소피": "Sophie", "마테오": "Mateo", "안나": "Anna", "올리버": "Oliver", "유나": "Yuna", "레오": "Leo", "클레멘타인": "Clementine", "이그나시오": "Ignacio", "오필리아": "Ophelia", "바르톨로메오": "Bartolomeo", "아델라이드": "Adelaide", "페넬로페": "Penelope", "카시미르": "Casimir", "로잘린드": "Rosalind", "테오도라": "Theodora", "에제키엘": "Ezekiel", "엘라드리엘": "Eladriel", "카르바노스": "Karvanos", "세릴리안": "Serilian", "모르가니아": "Morgania", "아스트라엘": "Astrael", "벨리안도르": "Veliandor", "이리스벨": "Irisbel", "자르카스": "Zarkas", "루미에나": "Lumiena", "오르페온": "Orpheon", "키리엘 반 도른": "Kyriel van Dorn", "아마란타 루스": "Amaranta Ruse", "엘로딘 서스크": "Elodin Thusk", "녹스베른": "Noxvern", "퀴리넬라": "Quirinella", "살라만드리아": "Salamandria", "토르빌드": "Torvild", "이세벨린": "Isebelin", "마르지판": "Marzipan", "페리윙클": "Periwinkle"};   // 주사위 닉네임: 흔한 이름부터 판타지 이름까지 (영어 이름은 영어 소설에 씀)
+const NICK_K = Object.keys(NICKS);
+const randNick = () => NICK_K[Math.random() * NICK_K.length | 0];
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
   const pos = QA.indexOf(ASK.i);
