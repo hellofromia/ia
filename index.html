@@ -239,8 +239,17 @@
   #msg {
     position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; letter-spacing: 0.08em;
     text-align: center; color: var(--msg);
-    font: 500 14px/1.6 var(--font); padding: 0 24px; pointer-events: none;
+    font: 400 14px/1.6 "OCRA", "OCR A Std", var(--font); padding: 0 24px; pointer-events: none;
   }
+  /* 온보딩 10번째 질문을 지나면 오른쪽 위에 */
+  #almost { position: fixed; top: 7vh; right: max(16px, 3.4vw); z-index: 40; margin: 0; pointer-events: none; color: #000;
+    font: 400 22px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; white-space: pre; }
+  #almost i { font-style: normal; animation: almostDot 1.5s steps(1) infinite; }   /* . .. ... 차례로 */
+  #almost i:nth-child(2) { animation-name: almostDot2; } #almost i:nth-child(3) { animation-name: almostDot3; }
+  @keyframes almostDot { 0% { visibility: visible; } }
+  @keyframes almostDot2 { 0% { visibility: hidden; } 33.3% { visibility: visible; } }
+  @keyframes almostDot3 { 0% { visibility: hidden; } 66.6% { visibility: visible; } }
+  @media (max-width: 700px) { #almost { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font-size: 16px; } }
   /* 시작 화면: 카메라를 켜기 전 */
   #intro { position: fixed; inset: 0; z-index: 50; background: var(--ij-bg-ko, #BCF855); display: flex; align-items: center; justify-content: center; transition: opacity .7s ease; }
   #intro.out { opacity: 0; pointer-events: none; }
@@ -351,6 +360,7 @@ my Life</span></button>
     <button id="aboutClose" type="button">Close</button>
   </div>
 </div>
+<p id="almost" hidden>Almost Done<i>.</i><i>.</i><i>.</i></p>
 <div id="ask" hidden>
   <div id="askTop"><span id="askNum">01 / 31</span><div id="askTrack"><div id="askBar"></div></div></div>
   <div id="askMain">
@@ -3308,6 +3318,7 @@ function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
   const pos = QA.indexOf(ASK.i);
   el("askNum").textContent = String(pos + 1).padStart(2, "0") + " / " + QA.length;
+  el("almost").hidden = pos < 10;   // 10번째 질문을 지나면 Almost Done...
   el("askBar").style.width = (pos / QA.length * 100) + "%";
   el("askQ").textContent = q.q; el("askSub").textContent = q.sub || ""; el("askSub").hidden = !q.sub;
   const inp = el("askIn"); inp.value = typeof ASK.ans[q.k] === "string" ? ASK.ans[q.k] : ""; inp.placeholder = q.ph || (q.ex[0] ? "예: " + q.ex[0] : "");
@@ -3336,11 +3347,12 @@ function askAnswer(v) {
   { const nx = QA[QA.indexOf(ASK.i) + 1]; if (nx !== undefined) { ASK.i = nx; askShow(); } else askFinish(); }
 }
 function askFinish() {
-  ASK.done = true;
+  ASK.done = true; document.getElementById("almost").hidden = true;
   document.getElementById("askBar").style.width = "100%";
   askEl.classList.add("fin");
 }
-function askBegin() {   // 다 굳은 젤리로 기억 떼기 시작 + 모아 보기에 저장
+function askBegin() {
+  document.getElementById("almost").hidden = true;   // 다 굳은 젤리로 기억 떼기 시작 + 모아 보기에 저장
   ASK.active = false; askEl.hidden = true; stopped = false; stopBtn.hidden = false;
   ASK.rec = recordOf(); if (ASK.rec) Store[ASK.resume ? "update" : "create"](ASK.rec, ASK.token);
   try { if (ASK.rec) localStorage.setItem(MINE_KEY, JSON.stringify({ id: ASK.rec.id, token: ASK.token })); } catch (e) {}
