@@ -3204,7 +3204,7 @@ function musicTick(now) {
   const b = document.getElementById("galMusic"); if (!b) return;
   const dt = Math.min(0.05, (now - (MSPIN.t || now)) / 1000); MSPIN.t = now;
   const target = MSPIN.on ? 150 : (MSPIN.hover && !MSPIN.noHover) ? 66 : null;   // 도/초
-  if (target !== null) { MSPIN.v += (target - MSPIN.v) * Math.min(1, dt * 4); MSPIN.a += MSPIN.v * dt; }
+  if (target !== null) { MSPIN.v += (target - MSPIN.v) * Math.min(1, dt * 9); MSPIN.a += MSPIN.v * dt; }
   else {
     const rest = Math.round(MSPIN.a / 360) * 360;           // 가장 가까운 똑바른 자리
     MSPIN.v += (-(MSPIN.a - rest) * 260 - MSPIN.v * 13) * dt;   // 스프링: 살짝 넘쳤다가 돌아옴
