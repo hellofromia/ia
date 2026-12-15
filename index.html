@@ -1640,7 +1640,10 @@ addEventListener("resize", resize); resize();
 let source = video, demoCv = null;
 /* ---------- 시작 화면: 문장에 손을 대면 여섯 단어가 하늘로 떠오르고, 전부 터뜨리면 카메라가 켜짐 ---------- */
 // 내 젤리: 온보딩을 마친 브라우저는 답을 기억해 두었다가, 첫 화면의 My Jelly로 질문 없이 다시 뗄 수 있음
-const MINE_KEY = "aml-mine";
+const MINE_KEY = "aml-mine", FROZEN_KEY = "aml-frozen", PREFK_KEY = "aml-prefk";
+// 새 젤리의 하체: 아래만 둥글게 볼록한 모양(0 둥근 덩어리, 3 물방울)은 쓰지 않고, mongswel·modi와 같은 종류를 우선
+function pickLowKind() { let pk = []; try { pk = (JSON.parse(localStorage.getItem(PREFK_KEY) || "[]") || []).filter(k => k !== 0 && k !== 3); } catch (e) {}
+  const pool = pk.length ? pk : [1, 2, 4, 5, 6, 7]; return pool[Math.random() * pool.length | 0]; }
 let RESUME = false;
 { const bb = document.getElementById("bgBtn");
   const sync = () => { bb.setAttribute("aria-pressed", BG.on ? "true" : "false"); bb.textContent = BG.on ? "Background: color" : "Background: camera"; try { localStorage.setItem("aml-bg", BG.on ? "1" : "0"); } catch (e) {} };
@@ -3319,7 +3322,7 @@ function setCustomChar() {
   return C;
 }
 function askStart() {
-  ASK.active = true; ASK.done = false; ASK.i = 0; ASK.ans = {}; QA = pickQA(); ASK.layout = makeLayout(QA); ASK.pal = Math.random() * 5 | 0; ASK.rec = null; ASK.token = uid();
+  ASK.active = true; ASK.done = false; ASK.i = 0; ASK.ans = {}; QA = pickQA(); ASK.layout = makeLayout(QA); ASK.pal = Math.random() * 5 | 0; ASK.lowKind = pickLowKind(); ASK.solid = Math.random() < 0.5; ASK.gsize = +([2.2, 3.4, 4.6, 6][Math.random() * 4 | 0] * (0.9 + Math.random() * 0.2)).toFixed(3); ASK.rec = null; ASK.token = uid();
   setCustomChar(); FORCE_CI = CUSTOM_CI;
   persons.forEach((P, k) => { persons[k] = swapPerson(P, CUSTOM_CI); hideUnanswered(persons[k]); });
   stopped = true; grabbing = null; grabP = null; hovered = null; hoverP = null; tornOnce = false;
@@ -3434,7 +3437,7 @@ function recordOf() {
   let Rb = null;
   if (P && P.core.init) { let m = 0; for (const r of P.Rb) m = Math.max(m, r); if (m > 0) Rb = Array.from(P.Rb, r => +(r / m).toFixed(3)); }
   const rec = { v: 1, id: (ASK.rec && ASK.rec.id) || uid(), name: C.name, eng: C.eng, pal: ASK.pal, answers: ASK.ans, layout: ASK.layout,
-    alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), torn: P && P.torn ? P.torn.slice() : [], rained: !!(P && P.rained), Rb, created: (ASK.rec && ASK.rec.created) || Date.now() };
+    alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), torn: P && P.torn ? P.torn.slice() : [], rained: !!(P && P.rained), Rb, lowKind: ASK.lowKind, solid: ASK.solid, gsize: ASK.gsize, created: (ASK.rec && ASK.rec.created) || Date.now() };
   try { Object.assign(rec, shapeSnap(P, (ASK.rec && ASK.rec.face) || null)); } catch (e) {}
   return rec;
 }
@@ -3665,8 +3668,9 @@ function jellyShape3D(THREE, rec) {
   const sw = sw0 + el + er, sh = sh0 + eb, sm = new Uint8Array(sw * sh), lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
   for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[y * sw + x + el] = bit0(x, y);
   const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
+  let lowOut = null;
   if (bot) {   // 화면 아래로 잘린 하체: 정해진 형체 중 하나를 무작위로 (둥근 덩어리, 가는 줄기, 두 다리, 늘어진 물방울, 구멍 난 치마, 흘러내림, 아치)
-    const lr = rngOf("low" + (rec.id || rec.name)), r0 = lr(), kind = rec.island ? 0 : rec.lowKind != null ? rec.lowKind : r0 < 0.16 ? 0 : 1 + Math.floor(lr() * 6.999);
+    const lr = rngOf("low" + (rec.id || rec.name)), r0 = lr(), kind = rec.island ? 0 : rec.lowKind != null ? rec.lowKind : r0 < 0.16 ? 0 : 1 + Math.floor(lr() * 6.999); lowOut = kind;
     const c = (bot[0] + bot[1]) / 2 + el, hw = (bot[1] - bot[0]) / 2, ph = lr() * 6.28, sway = (lr() - 0.5) * 0.7;
     const holes = Array.from({ length: 2 + Math.floor(lr() * 2) }, () => [(lr() - 0.5) * 1.3, 0.3 + lr() * 0.45, 0.13 + lr() * 0.1]);
     const drips = Array.from({ length: 3 + Math.floor(lr() * 2) }, (_, j, ) => [-0.75 + j * (1.5 / 3) + (lr() - 0.5) * 0.2, 0.55 + lr() * 0.45, 0.16 + lr() * 0.08]);
@@ -3845,7 +3849,7 @@ function jellyShape3D(THREE, rec) {
     } else faces();
   }
   front.castShadow = true; grp.add(front);
-  return { grp, C, alive, hd, size: 1 };
+  return { grp, C, alive, hd, size: 1, lowKind: lowOut, solid: !!solid };
 }
 function makeWater(THREE) {   // 젤리가 녹아 고인 물: 잔물결 + 녹은 젤리 빛
   const wN = (() => { const S = 256, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), im = g.createImageData(S, S), Hh = new Float32Array(S * S);
@@ -3902,10 +3906,19 @@ function startWorld(THREE, list) {
   const sizeOf = rec => { const rr = rngOf("p" + (rec.id || rec.name)); return [1.3, 2.2, 3.4, 4.6, 6][rr() * 5 | 0] * (0.9 + rr() * 0.2); };
   const ref = list.find(r => /mongswel/i.test((r.eng || "") + " " + (r.name || ""))), MIN_SIZE = (ref ? sizeOf(ref) : 2.2) * 0.7;   // 최소 = mongswel의 0.7배
   const placed = [];   // 놓인 젤리들 (반 이상 겹치지 않게)
+  setTimeout(() => { try { if (frozeNew) localStorage.setItem(FROZEN_KEY, JSON.stringify(FROZEN)); if (prefK.length) localStorage.setItem(PREFK_KEY, JSON.stringify([...new Set(prefK)])); } catch (e) {} }, 0);
+  // 한 번 본 젤리는 하체 모양·단색 여부·크기를 이 브라우저에 고정해 둠: 코드가 바뀌어도 같은 젤리는 늘 같은 모양과 크기
+  let FROZEN = {}; try { FROZEN = JSON.parse(localStorage.getItem(FROZEN_KEY) || "{}") || {}; } catch (e) {}
+  let frozeNew = false; const prefK = [];
   list.forEach(rec => {
-    let J; try { J = rec.shape && rec.shape.b ? jellyShape3D(THREE, rec) : jelly3D(THREE, rec); } catch (e) { console.warn(e); return; }
+    const key = rec.id || rec.name, fz = FROZEN[key];
+    const r2 = fz ? { ...rec, lowKind: rec.lowKind != null ? rec.lowKind : fz.k, solid: rec.solid != null ? rec.solid : fz.s } : rec;
+    let J; try { J = r2.shape && r2.shape.b ? jellyShape3D(THREE, r2) : jelly3D(THREE, r2); } catch (e) { console.warn(e); return; }
     const { grp, C, alive, hd } = J, rnd = rngOf("p" + (rec.id || rec.name));
-    const size = Math.max(MIN_SIZE, [1.3, 2.2, 3.4, 4.6, 6][rnd() * 5 | 0] * (0.9 + rnd() * 0.2));   // 크기: mongswel부터 지금의 3배 가까이까지
+    const size0 = Math.max(MIN_SIZE, [1.3, 2.2, 3.4, 4.6, 6][rnd() * 5 | 0] * (0.9 + rnd() * 0.2));   // 크기: mongswel부터 지금의 3배 가까이까지
+    const size = rec.gsize || (fz && fz.z) || size0;
+    if (!fz && key) { FROZEN[key] = { k: J.lowKind != null ? J.lowKind : null, s: J.solid != null ? J.solid : null, z: +size.toFixed(3) }; frozeNew = true; }
+    if (/mongswel|modi/i.test((rec.eng || "") + " " + (rec.name || "")) && J.lowKind != null) prefK.push(J.lowKind);   // 이상적인 하체 모양으로 고른 젤리들
     let a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * R, py = FLOOR + size * (1.05 + rnd() * 0.3) + rnd() * 16;
     let px = Math.cos(a) * d, pz = Math.sin(a) * d - 6;
     const fix = () => { if (Math.abs(px) < 3.5 + size * 0.8 && pz > -6 - size) pz -= 14 + size * 2; };   // 정면(내 젤리가 떠오르는 자리)은 비워 둠
