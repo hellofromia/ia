@@ -187,14 +187,14 @@
   #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: auto; bottom: 5vh; margin: 0; pointer-events: none; justify-content: flex-end; }   /* Close: 오른쪽 아래 */
   #gallery.world #galHead button { pointer-events: auto; }
   @media (hover: none) { #gallery.world #galHint { display: none !important; } }
-  #gallery.world #galHint { display: flex; align-items: flex-end; gap: 14px; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; pointer-events: none; --kk: 24px; }
+  #gallery.world #galHint { display: flex; align-items: flex-end; gap: 14px; position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0; pointer-events: none; --kk: 17px; }
   /* 키 모양 안내: W A S D / 위·아래 / 왼·오른. 아래 끝은 예전 자리 그대로, 위로 두 배 */
   #galHint .kg { display: grid; grid-auto-rows: var(--kk); }
   #galHint .wasd { grid-template-columns: repeat(3, var(--kk)); } #galHint .wasd .kw { grid-column: 2; grid-row: 1; } #galHint .wasd .k:not(.kw) { grid-row: 2; }
   #galHint .ud { grid-template-columns: var(--kk); } #galHint .lr { grid-template-columns: repeat(2, var(--kk)); }
-  #galHint .k { display: flex; align-items: center; justify-content: center; font: 400 15px/1 "OCRA", "OCR A Std", monospace; font-style: normal; color: #000;
-    border: 1.2px solid #000; margin: 0 -1.2px -1.2px 0; padding-top: 2px; box-sizing: border-box; }   /* 바탕 없이 검은 테두리. 글자는 눈으로 보기에 가운데가 되게 살짝 아래로 */
-  #galHint .k svg { width: 13px; height: 13px; fill: #000; margin-top: -2px; }
+  #galHint .k { display: flex; align-items: center; justify-content: center; font: 400 11px/1 "OCRA", "OCR A Std", monospace; font-style: normal; color: #000;
+    border: 1.2px solid #000; margin: 0 -1.2px -1.2px 0; padding-top: 1.5px; box-sizing: border-box; }   /* 바탕 없이 검은 테두리. 글자는 눈으로 보기에 가운데가 되게 살짝 아래로 */
+  #galHint .k svg { width: 9px; height: 9px; fill: #000; margin-top: -1.5px; }
   #gallery.world #galGrid { display: none; }
   #galGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
   .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 0;
@@ -331,6 +331,11 @@
     #aboutCard { padding: 22px 20px 18px; font-size: 12.5px; }
   }
   @media (prefers-reduced-motion: reduce) { #intro { transition: none; } #ready { animation-duration: .01s; } }
+  /* Yes: 모아 보기 Music Off 버튼과 같은 동그라미 (색만 #FFC642) */
+  body #introCard #ready { width: 92px; height: 92px; border: 0; border-radius: 50%; background: #FFC642; color: #000; padding: 5px 0 0; box-sizing: border-box;
+    font: 400 13px/1.35 "OCRA", "OCR A Std", "OCR A Extended", "Courier New", monospace; letter-spacing: 0.04em; }
+  body #introCard #ready:hover { background: #FFC642; }
+  @media (max-width: 700px) { body #introCard #ready { width: 74px; height: 74px; font-size: 11.5px; padding-top: 6px; } }
 </style>
 </head>
 <body>
@@ -3464,7 +3469,7 @@ function recordOf() {
   let Rb = null;
   if (P && P.core.init) { let m = 0; for (const r of P.Rb) m = Math.max(m, r); if (m > 0) Rb = Array.from(P.Rb, r => +(r / m).toFixed(3)); }
   const rec = { v: 1, id: (ASK.rec && ASK.rec.id) || uid(), name: C.name, eng: C.eng, pal: ASK.pal, answers: ASK.ans, layout: ASK.layout,
-    alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), torn: P && P.torn ? P.torn.slice() : [], rained: !!(P && P.rained), Rb, lowKind: ASK.lowKind, solid: ASK.solid, gsize: ASK.gsize, low3d: 1, created: (ASK.rec && ASK.rec.created) || Date.now() };
+    alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), torn: P && P.torn ? P.torn.slice() : [], rained: !!(P && P.rained), Rb, lowKind: ASK.lowKind, solid: ASK.solid, gsize: ASK.gsize, carve: 1, created: (ASK.rec && ASK.rec.created) || Date.now() };
   try { Object.assign(rec, shapeSnap(P, (ASK.rec && ASK.rec.face) || null)); } catch (e) {}
   return rec;
 }
@@ -3695,9 +3700,9 @@ function jellyShape3D(THREE, rec) {
   const sw = sw0 + el + er, sh = sh0 + eb, sm = new Uint8Array(sw * sh), lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
   for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[y * sw + x + el] = bit0(x, y);
   const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
-  let lowOut = null, L3 = null;
+  let lowOut = null, L3 = null; const CARVE = !rec.island && !!(rec.carve || rec.ov);
   if (bot) {   // 화면 아래로 잘린 하체: 정해진 형체 중 하나를 무작위로 (둥근 덩어리, 가는 줄기, 두 다리, 늘어진 물방울, 구멍 난 치마, 흘러내림, 아치)
-    const lr = rngOf("low" + (rec.id || rec.name)), r0 = lr(), kind = rec.island ? 0 : rec.lowKind != null ? rec.lowKind : r0 < 0.16 ? 0 : 1 + Math.floor(lr() * 6.999); lowOut = kind;
+    const lr = rngOf("low" + (rec.id || rec.name)), r0 = lr(), kind = rec.island || CARVE ? 0 : rec.lowKind != null ? rec.lowKind : r0 < 0.16 ? 0 : 1 + Math.floor(lr() * 6.999); lowOut = kind;   // 깎는 젤리: 아래도 통통한 한 덩어리로 이어 놓고 나중에 깎음
     const c = (bot[0] + bot[1]) / 2 + el, hw = (bot[1] - bot[0]) / 2, ph = lr() * 6.28, sway = (lr() - 0.5) * 0.7;
     const holes = Array.from({ length: 2 + Math.floor(lr() * 2) }, () => [(lr() - 0.5) * 1.3, 0.3 + lr() * 0.45, 0.13 + lr() * 0.1]);
     const drips = Array.from({ length: 3 + Math.floor(lr() * 2) }, (_, j, ) => [-0.75 + j * (1.5 / 3) + (lr() - 0.5) * 0.2, 0.55 + lr() * 0.45, 0.16 + lr() * 0.08]);
@@ -3736,6 +3741,46 @@ function jellyShape3D(THREE, rec) {
   if (lef) for (let k = 1; k <= el; k++) cap(k, el + 1, lef[0], lef[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el - k] = 1; });
   if (rig) for (let k = 1; k <= er; k++) cap(k, er + 1, rig[0], rig[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el + sw0 - 1 + k] = 1; });
   if (bot && (el || er)) for (let k = 1; k <= eb; k++) for (let x = 0; x < sw; x++) if (sm[(sh0 - 1) * sw + x] && x < el + 2) sm[(sh0 - 1 + k) * sw + x] = sm[(sh0 - 1 + k) * sw + x] || 0;
+  // 깎는 젤리: 처음의 통통한 덩어리(구멍과 패인 곳을 메운 모양)에서, 기억을 뗀 자리를 앞·뒤·관통 중 하나로 안쪽까지 깎아 냄
+  // 화면 아래로 잘려 상상으로 이어 붙인 자리도 위쪽에서 뗀 만큼 비슷하게 깎음 → 위아래가 나뉘지 않은 하나의 덩어리
+  let cutF = null, cutB = null;
+  if (CARVE) {
+    const N2 = sw * sh, qr = rngOf("cv" + (rec.id || rec.name));
+    const dist = (src, on) => { const D = new Float32Array(N2); for (let i = 0; i < N2; i++) D[i] = src[i] === on ? 0 : 1e9;
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const i = y * sw + x; if (!D[i]) continue; let v = D[i]; if (x) v = Math.min(v, D[i - 1] + 1); if (y) v = Math.min(v, D[i - sw] + 1); if (x && y) v = Math.min(v, D[i - sw - 1] + 1.414); if (x < sw - 1 && y) v = Math.min(v, D[i - sw + 1] + 1.414); D[i] = v; }
+      for (let y = sh - 1; y >= 0; y--) for (let x = sw - 1; x >= 0; x--) { const i = y * sw + x; if (!D[i]) continue; let v = D[i]; if (x < sw - 1) v = Math.min(v, D[i + 1] + 1); if (y < sh - 1) v = Math.min(v, D[i + sw] + 1); if (x < sw - 1 && y < sh - 1) v = Math.min(v, D[i + sw + 1] + 1.414); if (x && y < sh - 1) v = Math.min(v, D[i + sw - 1] + 1.414); D[i] = v; }
+      return D; };   // 값이 on인 칸까지의 거리
+    const R = Math.max(3, Math.round(Math.max(sw, sh) * 0.045));
+    const dIn = dist(sm, 1), dil = new Uint8Array(N2); for (let i = 0; i < N2; i++) dil[i] = dIn[i] <= R ? 1 : 0;
+    const dOut = dist(dil, 0), base = new Uint8Array(N2); for (let i = 0; i < N2; i++) base[i] = dOut[i] > R ? 1 : 0;   // 닫기: 패인 곳을 메운 처음 덩어리
+    for (let i = 0; i < N2; i++) if (sm[i]) base[i] = 1;
+    { const out = new Uint8Array(N2), st = []; for (let x = 0; x < sw; x++) st.push(x, (sh - 1) * sw + x); for (let y = 0; y < sh; y++) st.push(y * sw, y * sw + sw - 1);   // 안쪽 구멍도 메움
+      while (st.length) { const i = st.pop(); if (out[i] || base[i]) continue; out[i] = 1; const x = i % sw, y = (i / sw) | 0; if (x) st.push(i - 1); if (x < sw - 1) st.push(i + 1); if (y) st.push(i - sw); if (y < sh - 1) st.push(i + sw); }
+      for (let i = 0; i < N2; i++) if (!out[i]) base[i] = 1; }
+    const lab = new Int32Array(N2).fill(-1), comps = [];   // 뗀 자리 = 처음 덩어리 - 지금 모양. 조각마다 묶음
+    for (let i0 = 0; i0 < N2; i0++) { if (lab[i0] >= 0 || !base[i0] || sm[i0]) continue; const c = { px: [] }, st = [i0]; lab[i0] = 1;
+      while (st.length) { const i = st.pop(), x = i % sw, y = (i / sw) | 0; c.px.push(i);
+        for (const j of [x ? i - 1 : -1, x < sw - 1 ? i + 1 : -1, y ? i - sw : -1, y < sh - 1 ? i + sw : -1]) if (j >= 0 && lab[j] < 0 && base[j] && !sm[j]) { lab[j] = 1; st.push(j); } }
+      if (c.px.length >= 6) comps.push(c); }
+    const upA = Math.max(1, sw * sh0), loPx = []; for (let y = sh0; y < sh; y++) for (let x = 0; x < sw; x++) if (base[y * sw + x]) loPx.push(y * sw + x);
+    const meanR = comps.length ? comps.reduce((a, c) => a + Math.sqrt(c.px.length / Math.PI), 0) / comps.length : Math.max(sw, sh) * 0.06;
+    const nLo = loPx.length ? Math.max(1, Math.min(6, Math.round(comps.length * loPx.length / upA * 0.9 + qr() * 0.8))) : 0;   // 아래쪽도 위쪽과 비슷한 비율로
+    for (let k = 0; k < nLo; k++) { const p = loPx[qr() * loPx.length | 0], cx = p % sw, cy = (p / sw) | 0, rr = Math.max(3, meanR * (0.7 + qr() * 0.7)), c = { px: [] };
+      for (let y = Math.max(sh0, Math.floor(cy - rr)); y <= Math.min(sh - 1, Math.ceil(cy + rr)); y++) for (let x = Math.max(0, Math.floor(cx - rr * 1.3)); x <= Math.min(sw - 1, Math.ceil(cx + rr * 1.3)); x++) {
+        const dx = (x - cx) / (rr * (1 + 0.25 * Math.sin(y * 0.7 + k))), dy = (y - cy) / rr; if (dx * dx + dy * dy <= 1 && base[y * sw + x]) c.px.push(y * sw + x); }
+      if (c.px.length >= 6) comps.push(c); }
+    const fz = (rec.feat || []).map(f => [f.x * sw0 + el, f.y * sh0, Math.max(f.rx * sw0, f.ry * sh0) * 1.7]);   // 눈코입 자리는 깎지 않음
+    const keepFace = i => { const x = i % sw, y = (i / sw) | 0; return fz.some(([fx, fy, fr]) => (x - fx) ** 2 + (y - fy) ** 2 < fr * fr); };
+    cutF = new Float32Array(N2); cutB = new Float32Array(N2);
+    const M = base.slice();
+    comps.forEach(c => { const r = qr(), dep = 0.75 + qr() * 0.3, mode = r < 0.34 ? 2 : r < 0.67 ? 0 : 1;   // 0 앞에서, 1 뒤에서, 2 관통
+      for (const i of c.px) { if (keepFace(i)) continue; if (mode === 2) M[i] = 0; else { const a = mode ? cutB : cutF; a[i] = Math.max(a[i], dep); } } });
+    for (let i = 0; i < N2; i++) sm[i] = M[i];
+    const bl = a => { const o = boxBlurRect(a, sw, sh, 2); for (let i = 0; i < N2; i++) a[i] = o[i]; };   // 깎인 자리 가장자리를 둥글게
+    bl(cutF); bl(cutB);
+  }
+  const cutAt = (arr, gx, gy) => { if (!arr) return 0; const u = (gx / (gw - 1) * (1 + 2 * PAD) - PAD) * sw - 0.5, v = (gy / (gh - 1) * (1 + 2 * PAD) - PAD) * sh - 0.5, x0 = Math.max(0, Math.min(sw - 2, Math.floor(u))), y0 = Math.max(0, Math.min(sh - 2, Math.floor(v))), fx = Math.max(0, Math.min(1, u - x0)), fy = Math.max(0, Math.min(1, v - y0));
+    return (arr[y0 * sw + x0] * (1 - fx) + arr[y0 * sw + x0 + 1] * fx) * (1 - fy) + (arr[(y0 + 1) * sw + x0] * (1 - fx) + arr[(y0 + 1) * sw + x0 + 1] * fx) * fy; };
   const bit = (x, y) => (x < 0 || y < 0 || x >= sw || y >= sh) ? 0 : sm[y * sw + x];
   // 격자: 긴 쪽 130칸, 가장자리에 여백
   const PAD = 0.08, L = rec.L || 130, gw = Math.round(L * (sw / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2, gh = Math.round(L * (sh / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2;
@@ -3759,10 +3804,10 @@ function jellyShape3D(THREE, rec) {
   for (let i = 0; i < f1.length; i++) { const sd = inside[i] ? din[i] - 0.5 : -(dout[i] - 0.5); f1[i] = Math.max(0, Math.min(1, 0.5 + sd * 0.5)); f2[i] = inside[i] ? din[i] / Dm : 0; }
   const E = 1.2, Wd = 2 * E * gw / Math.max(gw, gh), Hd = 2 * E * gh / Math.max(gw, gh);   // 긴 쪽 2.4
   const solid = rec.vol || !rec.island && (rec.solid != null ? rec.solid : rngOf("solid" + (rec.id || rec.name))() < 0.5);   // 넷 중 하나: 단색, 옆에서 봐도 통통한 덩어리
-  const cell = Wd / gw, K = cell * (0.75 + (1 - hd) * 0.45) * (solid ? 2.7 : 1), M0 = 0.5;   // 두께: 말랑할수록 통통
+  const cell = Wd / gw, K = cell * (0.75 + (1 - hd) * 0.45) * (solid ? 2.7 : CARVE ? 1.5 : 1), M0 = 0.5;   // 두께: 말랑할수록 통통
   let dh = din, Dh = Dm;   // 통통한 덩어리는 두께가 커서 거리의 계단이 주름으로 보임 → 더 부드럽게
   // 거리의 꼭대기(몸 한가운데 능선)가 격자 때문에 지그재그로 꺾여 금처럼 보였음 → 모든 젤리에서 거리를 충분히 흐려 능선을 둥글게
-  { dh = solid ? boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 3), gw, gh, 3), gw, gh, 2) : boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 2), gw, gh, 2), gw, gh, 1); Dh = 1; for (let i = 0; i < dh.length; i++) if (inside[i]) { dh[i] = Math.min(dh[i], din[i] + 0.0); Dh = Math.max(Dh, dh[i]); } }
+  { dh = solid || CARVE ? boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 3), gw, gh, 3), gw, gh, 2) : boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 2), gw, gh, 2), gw, gh, 1); Dh = 1; for (let i = 0; i < dh.length; i++) if (inside[i]) { dh[i] = Math.min(dh[i], din[i] + 0.0); Dh = Math.max(Dh, dh[i]); } }
   const hOf = i => { if (!inside[i]) return 0; const d = Math.max(0, dh[i] - M0), q = Math.min(1, d / 3), sm = q * q * (3 - 2 * q); return K * Math.sqrt(Math.max(0, d * (2 * (Dh - M0) - d))) * (0.35 + 0.65 * sm); };   // 가장자리가 한 칸에서 수직으로 솟지 않게 (이음매 틈 방지)
   const sx = el, sy0 = 0, fw = sw, fh = sh;   // 눈코입 자리: 원래 모양 안의 비율 → 늘린 모양 안의 비율
   const feat = (rec.feat || []).map(f => { const fx = (f.x * sw0 + el) / sw, fy = (f.y * sh0) / sh, rx = f.rx * sw0 / sw, ry = f.ry * sh0 / sh;
@@ -3776,7 +3821,7 @@ function jellyShape3D(THREE, rec) {
   const cS = (() => { const c = new THREE.Color(`rgb(${pal.c1})`), h = {}; c.getHSL(h); c.setHSL(h.h, Math.max(h.s, 0.72), Math.min(h.l, 0.72)); return c.convertSRGBToLinear(); })();   // 단색 젤리: 진한 채도로 (v99와 같음)   // 몸 색 그라데이션을 입힐 때: 바탕은 거의 흰색(젤리 색이 살짝만)
   for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
     const i = iy * gw + ix, edge = inside[i] ? Math.min(1, din[i] / 4) : 0;
-    const h = hOf(i);
+    const h0 = hOf(i), h = h0 * (1 - 0.95 * Math.min(1, cutAt(cutF, ix, iy) * 1.2)), hb = h0 * (1 - 0.95 * Math.min(1, cutAt(cutB, ix, iy) * 1.2));   // 깎는 젤리: 앞면·뒷면을 따로 깎음
     let hfr = h, w = 0;
     const X = pos.getX(i), Y = pos.getY(i);
     for (const f of feat) {   // 앞면의 눈코입 방울
@@ -3785,9 +3830,9 @@ function jellyShape3D(THREE, rec) {
       const Rz = Math.max(f.Rx, f.Ry) * (f.rz || 1);
       hfr = smax(hfr, h + Rz * 1.3 * Math.sqrt(Math.max(0, 1 - d2)), Rz * 0.6); w = Math.max(w, Math.max(0, Math.min(1, (1.25 - d2) * 1.6)));
     }
-    hs[i] = h; hf[i] = hfr; pos.setZ(i, hfr); wmap[i] = w;
+    hs[i] = hb; hf[i] = hfr; pos.setZ(i, hfr); wmap[i] = w;
     if (solid) tmp.copy(cS); else tmp.copy(c2).lerp(c1, Math.min(1, edge * 1.2)).lerp(c0, Math.max(0, Math.min(1, (f2[i] - 0.55) * 1.6))); if (hasGrad) soft(tmp); bcols.set([tmp.r, tmp.g, tmp.b], i * 3);
-    if (w > 0 && (!solid || hasFace)) tmp.lerp(hasFace || hasGrad ? white : c0, w * (hasFace ? 1 : 0.6));
+    if (w > 0 && !hasFace && !hasGrad && !solid) tmp.lerp(c0, w * 0.6);   // 얼굴 사진이 있으면 꼭짓점 색을 하얗게 바꾸지 않음 (격자 모양 흰 테두리가 일던 문제): 사진의 흰 바탕은 몸 색과 곱해져 사라짐
     cols.set([tmp.r, tmp.g, tmp.b], i * 3);
   }
   // 하나의 닫힌 몸으로 엮기: 안쪽 격자점만 쓰고, 가장자리 점은 앞면과 뒷면이 같은 점을 함께 씀 → 틈이 생길 수 없음
@@ -3831,7 +3876,7 @@ function jellyShape3D(THREE, rec) {
     for (let v = 0; v < NV; v++) if (band[v]) { UV[v * 2] = (PS[v * 3] + Wd / 2) / Wd; UV[v * 2 + 1] = (PS[v * 3 + 1] + Hd / 2) / Hd; }
   }
   // 하체를 앞뒤·옆으로도 펼침: 위에서나 옆에서 봐도 납작하지 않게 (새 젤리와 따로 바꿔 준 젤리만. 이전 젤리는 모양 그대로)
-  if (L3 && eb > 0 && (rec.low3d || rec.ov)) {
+  if (L3 && eb > 0 && rec.low3d && !CARVE) {
     const q = rngOf("l3" + (rec.id || rec.name)), toWX = gx => ((gx + 0.5) / sw + PAD) / (1 + 2 * PAD) * Wd - Wd / 2;
     const yCut = Hd / 2 - (sh0 / sh + PAD) / (1 + 2 * PAD) * Hd, yMin = Hd / 2 - (1 + PAD) / (1 + 2 * PAD) * Hd, A = Math.max(1e-3, yCut - yMin);
     const cx = toWX(L3.c), hwW = Math.max(1e-3, L3.hw * Wd / ((1 + 2 * PAD) * sw)), kd = L3.kind;
