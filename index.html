@@ -98,7 +98,7 @@
   #novel.en #nvBody { font-family: "IosevkaTSLX", var(--font); }
   #novel.en #nvBody p { line-height: 1.66; word-break: normal; letter-spacing: 0; }   /* 영문: 시안 화면과 같은 글꼴·행간 */
   #novel.en #nvBody p + p { text-indent: 4ch; }
-  #nvKind { position: fixed; top: calc(5vh + env(safe-area-inset-top, 0px)); right: calc(3.4vw + env(safe-area-inset-right, 0px)); z-index: 80; margin: 0; color: #000; transition: color 2.2s ease-in-out; font: 400 12px/1 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap; }   /* 화면 오른쪽 위 (어느 화면에서나) */
+  #nvKind { position: fixed; top: calc(5vh + env(safe-area-inset-top, 0px)); right: calc(3.4vw + env(safe-area-inset-right, 0px)); z-index: 80; margin: 0; color: var(--ij-fg-ko, #000); transition: color 2.2s ease-in-out; font: 400 12px/1 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap; }   /* 화면 오른쪽 위 (어느 화면에서나) */
   #nvKind { display: none; } body:has(#intro:not(.out)) #nvKind { display: block; }   /* 언어 선택은 첫 화면에서만 (설정처럼) */
   @media (max-width: 700px) { #nvKind { top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; } }
   #nvKind button { all: unset; cursor: pointer; opacity: 0.4; padding: 2px 0; }
@@ -207,8 +207,8 @@
     font: 400 calc(var(--bh) * 0.075)/1 "IosevkaTSL", "Courier New", monospace; color: inherit; }
   #introCard #ready { position: absolute; left: 50%; top: calc(50% + var(--bh) * 0.39); margin: 0; transform: translate(-50%, 14px); z-index: 3; }
   #introCard #ready { animation: none; transform: translate(-50%, 0); }
-  body.lang-en #intro, body.lang-en #introCard { background-color: #5405DD; color: #fff; }
-  body.lang-en #nvKind { color: #fff; }
+  body.lang-en #intro, body.lang-en #introCard { background-color: var(--ij-bg-en, #5405DD); color: var(--ij-fg-en, #fff); }
+  body.lang-en #nvKind { color: var(--ij-fg-en, #fff); }
   #intro { transition: background-color 2.2s ease-in-out, opacity .7s ease; }
   /* 아래 버튼들: Yes와 같은 높이·글자 크기로 한 줄에 맞춤 */
   #introCard { --ib-h: clamp(27px, 2.17vw, 38px); --ib-f: clamp(10.5px, 1.05vw, 18px); --ib-b: 5vh; }   /* 버튼: 전보다 0.7배 */
@@ -232,11 +232,11 @@
     font: 500 14px/1.6 var(--font); padding: 0 24px; pointer-events: none;
   }
   /* 시작 화면: 카메라를 켜기 전 */
-  #intro { position: fixed; inset: 0; z-index: 50; background: #BCF855; display: flex; align-items: center; justify-content: center; transition: opacity .7s ease; }
+  #intro { position: fixed; inset: 0; z-index: 50; background: var(--ij-bg-ko, #BCF855); display: flex; align-items: center; justify-content: center; transition: opacity .7s ease; }
   #intro.out { opacity: 0; pointer-events: none; }
   #introCard { position: absolute; inset: 0; border-radius: 0; overflow: hidden;
-    background: #BCF855;   /* 첫 화면: kor = 연두, eng = 보라 (#5405DD). 천천히 바뀜 */
-    color: #000; transition: background-color 2.2s ease-in-out, color 2.2s ease-in-out; font-family: "OCRA", "OCR A Std", "Courier New", monospace; text-align: center;
+    background: var(--ij-bg-ko, #BCF855);   /* 첫 화면: kor = 연두, eng = 보라 (#5405DD). 천천히 바뀜 */
+    color: var(--ij-fg-ko, #000); transition: background-color 2.2s ease-in-out, color 2.2s ease-in-out; font-family: "OCRA", "OCR A Std", "Courier New", monospace; text-align: center;
     display: flex; flex-direction: column; align-items: center; padding: 0 6vw; box-sizing: border-box; }
   #introCard h1 { margin-bottom: auto !important; }
   #introCard h1 { font: 400 clamp(24px, 6.8vw, 132px)/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; margin: 11vh 0 0; white-space: nowrap; }
@@ -1779,7 +1779,9 @@ function introJelly(cv) {
           .forEach(([c, p, s, r]) => { const m = new T.Mesh(new T.PlaneGeometry(s[0], s[1]), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.position.set(...p); m.rotation.set(...r); env.add(m); });
         const pm = new T.PMREMGenerator(ren), tx = pm.fromScene(env, 0.04).texture; pm.dispose(); return tx; };
       const cl = (a, b, e) => new T.Color(a).lerp(new T.Color(b), e).getHex();
-      const ENVS = Array.from({ length: 9 }, (_, k) => { const e = k / 8; return mkEnv(cl(0x8fbf3a, 0x2a0870, e), cl(0xbcf855, 0x7a3cff, e), cl(0xffb0e3, 0xff8ad8, e), cl(0xffffff, 0xc9b2ff, e)); });   // 두 모습 사이를 9단계로 → 반사도 천천히 바뀜
+      const EK = [0x8fbf3a, 0xbcf855, 0xffb0e3, 0xffffff], EE = [0x2a0870, 0x7a3cff, 0xff8ad8, 0xc9b2ff];   // kor / eng 주변 반사색 (벽, 옆판, 아래 분홍판, 앞판)
+      const ENVS = [], buildEnvs = () => { ENVS.forEach(t => t.dispose()); ENVS.length = 0; for (let k = 0; k <= 8; k++) { const e = k / 8; ENVS.push(mkEnv(...EK.map((c, n) => cl(c, EE[n], e)))); } };
+      buildEnvs();   // 두 모습 사이를 9단계로 → 반사도 천천히 바뀜
       const hemi = new T.HemisphereLight(0xffffff, 0x7fa83a, 0.5); scene.add(hemi); const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(-0.4, 0.8, 1); scene.add(sun);
       const gG = new T.Color(0x7fa83a), gP = new T.Color(0x3a10a0);
       const sk = introSketchShape(), base = { id: "intro-sketch", name: "intro", shape: sk.shape, feat: [], answers: {}, island: true, L: 170 };
@@ -1787,9 +1789,10 @@ function introJelly(cv) {
       const jP = jellyShape3D(T, Object.assign({ pal: 2, palObj: { c0: [92, 44, 96], c1: [64, 26, 62], c2: [44, 16, 44] } }, base));   // 같은 모양, 색만 다름
       const mesh = j.grp.children.find(o => o.isMesh), colA = mesh.geometry.attributes.color, posA = mesh.geometry.attributes.position;
       const cG = Float32Array.from(colA.array), cP = Float32Array.from(jP.grp.children.find(o => o.isMesh).geometry.attributes.color.array);
+      const kY = new Float32Array(posA.count);
       { // 위로 갈수록 살짝 어두워짐 (레퍼런스처럼, 심하지 않게)
         let y0 = Infinity, y1 = -Infinity; for (let i = 0; i < posA.count; i++) { const y = posA.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-        for (let i = 0; i < posA.count; i++) { const k = 1 - 0.32 * Math.pow((posA.getY(i) - y0) / Math.max(1e-6, y1 - y0), 1.3); for (let c = 0; c < 3; c++) { cG[i * 3 + c] *= 0.6 + 0.4 * k; cP[i * 3 + c] *= k; } }
+        for (let i = 0; i < posA.count; i++) { const k = 1 - 0.32 * Math.pow((posA.getY(i) - y0) / Math.max(1e-6, y1 - y0), 1.3); kY[i] = k; for (let c = 0; c < 3; c++) { cG[i * 3 + c] *= 0.6 + 0.4 * k; cP[i * 3 + c] *= k; } }
       }
       jP.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); });
       // 숨쉬기: 덩어리마다 다른 박자로 아주 천천히, 조금만 부풀었다 줄어듦 (잠자는 것처럼)
@@ -1803,6 +1806,18 @@ function introJelly(cv) {
           for (let n = 0; n < idx.length; n++) { const i = idx[n], a = amp * w[n]; A[i * 3] += (bp[i * 3] - L.x) * a; A[i * 3 + 1] += (bp[i * 3 + 1] - L.y) * a; A[i * 3 + 2] += bp[i * 3 + 2] * a; } });
         posA.needsUpdate = true; };
       let mix = document.body.classList.contains("lang-en") ? 1 : 0, shown = -1;
+      // 색 고르기(?palette): 바탕·젤리 색을 바꾸면 바로 다시 칠함
+      const rgbOf = h => { const c = new T.Color(h); return [c.r * 255, c.g * 255, c.b * 255].map(Math.round); };
+      const shade = (h, f) => { const c = new T.Color(h); return f > 0 ? c.lerp(new T.Color(0xffffff), f) : c.multiplyScalar(1 + f); };
+      let envTimer = 0;
+      window.__ijSet = (mode, v) => {
+        if (v.jelly) { const pal = { c0: rgbOf(shade(v.jelly, 0.18)), c1: rgbOf(v.jelly), c2: rgbOf(shade(v.jelly, -0.32)) };
+          const jj = jellyShape3D(T, Object.assign({ pal: 2, palObj: pal }, base)), src = jj.grp.children.find(o => o.isMesh).geometry.attributes.color.array, dst = mode === "en" ? cP : cG;
+          for (let i = 0; i < posA.count; i++) { const f = mode === "en" ? kY[i] : 0.6 + 0.4 * kY[i]; for (let c = 0; c < 3; c++) dst[i * 3 + c] = src[i * 3 + c] * f; }
+          jj.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); }
+        if (v.bg) { const bg = new T.Color(v.bg), arr = mode === "en" ? EE : EK; arr[0] = shade(v.bg, -0.45).getHex(); arr[1] = bg.getHex(); arr[2] = shade(v.jelly || v.bg, 0.45).getHex(); arr[3] = shade(v.bg, 0.8).getHex();
+          (mode === "en" ? gP : gG).copy(shade(v.bg, -0.3)); clearTimeout(envTimer); envTimer = setTimeout(() => { buildEnvs(); shown = -1; paint(); }, 250); }
+        shown = -1; paint(); };
       const paint = () => { if (Math.abs(mix - shown) < 0.002) return; shown = mix; const e = mix * mix * (3 - 2 * mix), A = colA.array;
         for (let i = 0; i < A.length; i++) A[i] = cG[i] + (cP[i] - cG[i]) * e; colA.needsUpdate = true;
         scene.environment = ENVS[Math.round(e * 8)]; hemi.groundColor.copy(gG).lerp(gP, e); };
@@ -1952,6 +1967,43 @@ function intro() {
 document.getElementById("nvKind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; window.__NVL = b.dataset.l; document.body.classList.toggle("lang-en", b.dataset.l === "en");
   document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x === b)); try { localStorage.setItem("aml-lang", b.dataset.l); } catch (err) {} });
 try { const l = localStorage.getItem("aml-lang"); if (l === "en" || l === "ko") { window.__NVL = l; document.body.classList.toggle("lang-en", l === "en"); document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x.dataset.l === l)); } } catch (err) {}
+// 색 고르기 도구: 주소 끝에 ?palette 를 붙이면 첫 화면 왼쪽 위에 나타남. 바탕·젤리·글자 색을 고르거나 스포이드로 찍으면 바로 바뀜
+if (new URLSearchParams(location.search).has("palette")) {
+  const P = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#5405DD", jelly: "#401A3E", text: "#FFFFFF" } };
+  try { const sv = JSON.parse(localStorage.getItem("aml-palette") || "null"); if (sv && sv.ko && sv.en) Object.assign(P, sv); } catch (e) {}
+  const box = document.createElement("div"); box.id = "palTool";
+  box.innerHTML = `<style>
+    #palTool { position: fixed; left: 16px; top: 16px; z-index: 95; background: #fff; color: #000; padding: 12px 14px; font: 400 12px/1.4 "OCRA", "Courier New", monospace; letter-spacing: 0.04em; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
+    #palTool b { display: block; margin-bottom: 8px; font-weight: 400; }
+    #palTool label { display: grid; grid-template-columns: 52px 34px 76px auto; align-items: center; gap: 6px; margin: 6px 0; }
+    #palTool input[type=color] { width: 34px; height: 24px; border: 1px solid #000; padding: 0; background: none; cursor: pointer; }
+    #palTool input[type=text] { width: 72px; font: inherit; border: 0; border-bottom: 1px solid #000; padding: 2px 0; color: #000 !important; background: #fff !important; }
+    #palTool button { all: unset; font: 400 11px/1.2 "OCRA", "Courier New", var(--font), monospace; color: #000 !important; border: 1px solid #000; background: #fff; border-radius: 999px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+    #palTool .row { display: flex; gap: 6px; margin-top: 8px; }
+  </style><b>색 고르기 · <span id="palMode"></span></b>
+  ${["bg:바탕", "jelly:젤리", "text:글자"].map(x => { const [k, n] = x.split(":"); return `<label>${n}<input type="color" data-k="${k}"><input type="text" data-t="${k}" maxlength="7"><button type="button" data-e="${k}" title="화면에서 색 찍기">스포이드</button></label>`; }).join("")}
+  <div class="row"><button type="button" id="palCopy">값 복사</button><button type="button" id="palReset">처음 색</button></div>`;
+  document.body.appendChild(box);
+  const mode = () => document.body.classList.contains("lang-en") ? "en" : "ko";
+  const apply = (m, keys) => { const v = P[m], st = document.body.style;
+    st.setProperty(m === "en" ? "--ij-bg-en" : "--ij-bg-ko", v.bg); st.setProperty(m === "en" ? "--ij-fg-en" : "--ij-fg-ko", v.text);
+    if (window.__ijSet && keys) window.__ijSet(m, { bg: keys.includes("bg") || keys.includes("jelly") ? v.bg : null, jelly: keys.includes("jelly") || keys.includes("bg") ? v.jelly : null });
+    try { localStorage.setItem("aml-palette", JSON.stringify(P)); } catch (e) {} };
+  const show = () => { const m = mode(); box.querySelector("#palMode").textContent = m === "en" ? "eng" : "kor";
+    for (const k of ["bg", "jelly", "text"]) { box.querySelector(`[data-k=${k}]`).value = P[m][k].toLowerCase(); box.querySelector(`[data-t=${k}]`).value = P[m][k].toUpperCase(); } };
+  let raf = 0; const set = (k, val) => { if (!/^#[0-9a-f]{6}$/i.test(val)) return; const m = mode(); P[m][k] = val.toUpperCase(); show(); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => apply(m, [k])); };
+  box.addEventListener("input", e => { const k = e.target.dataset.k || e.target.dataset.t; if (k) set(k, e.target.value.startsWith("#") ? e.target.value : "#" + e.target.value); });
+  box.addEventListener("click", async e => { const k = e.target.dataset.e; if (!k) return;
+    if (!window.EyeDropper) { alert("이 브라우저는 스포이드를 지원하지 않아요. 크롬이나 엣지에서 열거나, 옆 색 상자를 눌러 고르세요."); return; }
+    try { const r = await new EyeDropper().open(); set(k, r.sRGBHex); } catch (err) {} });
+  box.querySelector("#palCopy").onclick = () => { const t = `kor  바탕 ${P.ko.bg} · 젤리 ${P.ko.jelly} · 글자 ${P.ko.text}\neng  바탕 ${P.en.bg} · 젤리 ${P.en.jelly} · 글자 ${P.en.text}`; navigator.clipboard && navigator.clipboard.writeText(t); e0(); function e0() { box.querySelector("#palCopy").textContent = "복사됨"; setTimeout(() => box.querySelector("#palCopy").textContent = "값 복사", 1200); } };
+  box.querySelector("#palReset").onclick = () => { const d = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#5405DD", jelly: "#401A3E", text: "#FFFFFF" } }; const m = mode(); P[m] = d[m]; show(); apply(m, ["bg", "jelly"]); };
+  document.getElementById("nvKind").addEventListener("click", () => setTimeout(show, 0));
+  show(); apply("ko", null); apply("en", null);
+  // 저장해 둔 색이 있으면 젤리가 준비되는 대로 칠함
+  const wait = setInterval(() => { if (window.__ijSet) { clearInterval(wait); for (const m of ["ko", "en"]) apply(m, ["bg", "jelly"]); } }, 200);
+  const hideOff = () => { if (!document.getElementById("intro") || document.getElementById("intro").classList.contains("out")) box.remove(); else setTimeout(hideOff, 500); }; hideOff();
+}
 await intro();
 
 if (GAL_ONLY) { msg.hidden = true; }
