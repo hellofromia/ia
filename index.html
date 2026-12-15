@@ -139,13 +139,12 @@
   #galHead { display: flex; justify-content: flex-end; margin-bottom: 4vh; }
   #galHead h2 { margin: 0; font: 400 clamp(34px, 6vw, 96px)/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; }
   #galCount { font: 400 13px/1 "OCRA", "OCR A Std", monospace; padding-bottom: 8px; flex: 1; }
-  #galMusic { all: unset; box-sizing: border-box; position: absolute; left: 4vw; top: 5vh; z-index: 4; width: 96px; height: 96px; cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; color: #000; font: 400 13px/1.35 "OCRA", "OCR A Std", monospace; letter-spacing: 0.08em; }
-  #galMusic svg { position: absolute; inset: -6%; width: 112%; height: 112%; overflow: visible; transition: transform .7s cubic-bezier(.3,.6,.3,1); }
-  #galMusic .mb { display: none; } #galMusic.on .mb { display: inline; } #galMusic.on .mc { display: none; }
-  #galMusic.on svg { animation: musicSpin 7s linear infinite; }
-  #galMusic span { position: relative; pointer-events: none; }
-  @keyframes musicSpin { to { transform: rotate(360deg); } }
-  @media (max-width: 700px) { #galMusic { left: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); width: 76px; height: 76px; font-size: 11px; } }
+  /* Music 버튼: About my Life 버튼(#stop)과 같은 크기, 글자 수치 */
+  #galMusic { position: absolute; left: 4vw; top: 5vh; z-index: 4; width: 92px; height: 92px; border: 0; padding: 0; border-radius: 50%;
+    background: #00EA69; color: #000; cursor: pointer; font: 400 12px/1.35 "OCRA", "OCR A Std", "OCR A Extended", "Courier New", monospace; letter-spacing: 0.04em; will-change: transform; }
+  #galMusic span { display: block; white-space: pre; pointer-events: none; }
+  #galMusic:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+  @media (max-width: 700px) { #galMusic { left: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); width: 74px; height: 74px; font-size: 10.5px; } }
   #galClose { all: unset; cursor: pointer; font: 400 13px/1 "OCRA", "OCR A Std", monospace; border: 1.5px solid #000; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,0.35); }
   #gallery.world #galEmpty { opacity: 0.7; }
   #galName { display: none; }
@@ -296,7 +295,8 @@ my Life</span></button>
 <div id="gallery" hidden>
   <div id="galWorld"></div>
   <div id="galHead"><button id="galClose" type="button">Close</button></div>
-  <button id="galMusic" type="button" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="mbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCFF42"/><stop offset=".19" stop-color="#FEB7FF"/><stop offset=".47" stop-color="#C3FF42"/><stop offset=".74" stop-color="#00EA69"/><stop offset="1" stop-color="#C3FF42"/></linearGradient></defs><circle class="mc" cx="50" cy="50" r="45" fill="#00EA69"/><path class="mb" fill="url(#mbg)" d="M30 6C42-1 62 1 73 9C81 15 93 17 97 30C100 40 93 45 89 51C85 59 87 71 79 75C73 77 71 81 73 89C74 97 66 99 60 93C54 87 52 81 44 81C34 83 23 83 11 77C1 71-1 62 7 56C14 51 20 51 22 45C24 39 17 33 17 25C17 17 22 10 30 6Z"/></svg><span>Music<br>Off</span></button>
+  <button id="galMusic" type="button" aria-pressed="false"><span>Music
+Off</span></button>
   <p id="galName" aria-live="polite"></p>
   <p id="galHint">WASD 이동 · ↑↓ 높이 · ←→ 방향</p>
   <p id="galEmpty" hidden>아직 아무도 젤리가 되지 않았어요.</p>
@@ -3198,20 +3198,29 @@ const G3 = { on: false, raf: 0, cleanup: null };
 // 모아 보기 배경음: Yoshiaki Ochi - Ear Dreamin'. 왼쪽 위 Music 버튼으로 새 탭에서 유튜브를 열어 반복 재생
 // Off 누르면 새 탭에서 재생 시작(On, 버튼 회전), On 누르면 그 탭을 닫음. 탭을 직접 닫아도 Off로 돌아옴
 let musicWin = null, musicTimer = 0;
+// 회전: 꺼진 상태에서 hover면 느리게, 켜진 상태면 계속 돎. 끄면 그 자리에서 튕기듯 똑바로 돌아옴
+const MSPIN = { a: 0, v: 0, hover: false, on: false, raf: 0, t: 0 };
+function musicTick(now) {
+  const b = document.getElementById("galMusic"); if (!b) return;
+  const dt = Math.min(0.05, (now - (MSPIN.t || now)) / 1000); MSPIN.t = now;
+  const target = MSPIN.on ? 50 : MSPIN.hover ? 22 : null;   // 도/초
+  if (target !== null) { MSPIN.v += (target - MSPIN.v) * Math.min(1, dt * 4); MSPIN.a += MSPIN.v * dt; }
+  else {
+    const rest = Math.round(MSPIN.a / 360) * 360;           // 가장 가까운 똑바른 자리
+    MSPIN.v += (-(MSPIN.a - rest) * 260 - MSPIN.v * 13) * dt;   // 스프링: 살짝 넘쳤다가 돌아옴
+    MSPIN.a += MSPIN.v * dt;
+    if (Math.abs(MSPIN.a - rest) < 0.2 && Math.abs(MSPIN.v) < 2) { MSPIN.a = 0; MSPIN.v = 0; b.style.transform = ""; MSPIN.raf = 0; MSPIN.t = 0; return; }
+  }
+  b.style.transform = `rotate(${MSPIN.a % 360}deg)`;
+  if (target === null) b.style.transform = `rotate(${MSPIN.a - Math.round(MSPIN.a / 360) * 360}deg)`;
+  MSPIN.raf = requestAnimationFrame(musicTick);
+}
+function musicKick() { if (!MSPIN.raf) { MSPIN.t = 0; MSPIN.raf = requestAnimationFrame(musicTick); } }
 function musicSet(on) {
   const b = document.getElementById("galMusic"); if (!b) return;
-  const g = b.querySelector("svg"), t = b.querySelector("span");
-  b.setAttribute("aria-pressed", on ? "true" : "false"); t.innerHTML = on ? "Music<br>On" : "Music<br>Off";
-  if (on) { clearTimeout(musicSet.t); g.style.animation = ""; g.style.transition = "none"; g.style.transform = ""; b.classList.add("on"); return; }
-  if (!b.classList.contains("on")) return;
-  // 돌던 각도에서 멈춘 뒤 제자리(0도)로 돌아가고, 돌아간 다음 동그라미로
-  const m = new DOMMatrix(getComputedStyle(g).transform);
-  let deg = Math.atan2(m.b, m.a) * 180 / Math.PI; if (deg < 0) deg += 360;
-  g.style.animation = "none"; g.style.transition = "none"; g.style.transform = `rotate(${deg}deg)`;
-  void g.getBoundingClientRect();
-  g.style.transition = ""; g.style.transform = `rotate(${deg > 0 ? 360 : 0}deg)`;
-  clearTimeout(musicSet.t);
-  musicSet.t = setTimeout(() => { b.classList.remove("on"); g.style.animation = ""; g.style.transition = "none"; g.style.transform = ""; }, 720);
+  b.setAttribute("aria-pressed", on ? "true" : "false"); b.querySelector("span").textContent = on ? "Music\nOn" : "Music\nOff";
+  if (!on && MSPIN.on) MSPIN.v = Math.max(MSPIN.v, 260);   // 끌 때 빠르게 튕기는 느낌
+  MSPIN.on = on; musicKick();
 }
 function musicOn() {
   const id = "oSSJZtxYuao";
@@ -3227,7 +3236,10 @@ function musicOff() {
   try { if (musicWin && !musicWin.closed) musicWin.close(); } catch (e) {}
   musicWin = null; musicSet(false);
 }
-document.getElementById("galMusic").addEventListener("click", () => { (musicWin && !musicWin.closed) ? musicOff() : musicOn(); });
+{ const mb = document.getElementById("galMusic");
+  mb.addEventListener("click", () => { (musicWin && !musicWin.closed) ? musicOff() : musicOn(); });
+  mb.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { MSPIN.hover = true; musicKick(); } });
+  mb.addEventListener("pointerleave", () => { MSPIN.hover = false; musicKick(); }); }
 async function openGallery() {
   galEl.hidden = false; galGrid.textContent = "";
   const list = (await Store.list()).filter(r => r && r.layout && r.answers);
