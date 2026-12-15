@@ -1790,13 +1790,13 @@ function introJelly(cv) {
       }
       jP.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); });
       // 숨쉬기: 덩어리마다 다른 박자로 아주 천천히, 조금만 부풀었다 줄어듦 (잠자는 것처럼)
-      const LUMPS = [[0.15, 0.44, 0.075, 6.3, 0.0], [0.31, 0.39, 0.09, 7.6, 1.7], [0.45, 0.33, 0.05, 5.2, 3.1], [0.64, 0.53, 0.085, 8.0, 4.4], [0.75, 0.62, 0.05, 5.8, 2.3], [0.905, 0.42, 0.045, 6.9, 5.2]];   // 틀 안 x, y, 반지름(틀 폭 비율), 한 번 숨 쉬는 데 걸리는 초, 시작 위상
+      const LUMPS = [[0.15, 0.44, 0.075, 3.1, 0.0], [0.31, 0.39, 0.09, 6.9, 1.7], [0.45, 0.33, 0.05, 1.3, 3.1], [0.64, 0.53, 0.085, 5.6, 4.4], [0.75, 0.62, 0.05, 2.2, 2.3], [0.905, 0.42, 0.045, 4.4, 5.2]];   // 틀 안 x, y, 반지름(틀 폭 비율), 한 번 숨 쉬는 데 걸리는 초, 시작 위상
       const bp = Float32Array.from(posA.array), [u0, v0, u1, v1] = sk.box;
       const gb = new T.Box3().setFromBufferAttribute(posA), gw = gb.max.x - gb.min.x, gh = gb.max.y - gb.min.y;
       const lumps = LUMPS.map(([fx, fy, fr, per, ph]) => ({ x: gb.min.x + (fx - u0) / (u1 - u0) * gw, y: gb.max.y - (fy - v0) / (v1 - v0) * gh, r: fr / (u1 - u0) * gw, w: 2 * Math.PI / per, ph }));
       const wts = lumps.map(L => { const idx = [], w = []; for (let i = 0; i < posA.count; i++) { const dx = bp[i * 3] - L.x, dy = bp[i * 3 + 1] - L.y, v = Math.exp(-(dx * dx + dy * dy) / (2 * L.r * L.r)); if (v > 0.01) { idx.push(i); w.push(v); } } return { idx: Int32Array.from(idx), w: Float32Array.from(w) }; });   // 덩어리 근처 점만
       const breathe = t => { const A = posA.array; A.set(bp);
-        lumps.forEach((L, k) => { const amp = 0.1 * Math.sin(t * L.w + L.ph), { idx, w } = wts[k];   // 최대 10% 남짓
+        lumps.forEach((L, k) => { const amp = 0.3 * Math.sin(t * L.w + L.ph), { idx, w } = wts[k];   // 최대 30% 남짓
           for (let n = 0; n < idx.length; n++) { const i = idx[n], a = amp * w[n]; A[i * 3] += (bp[i * 3] - L.x) * a; A[i * 3 + 1] += (bp[i * 3 + 1] - L.y) * a; A[i * 3 + 2] += bp[i * 3 + 2] * a; } });
         posA.needsUpdate = true; };
       let mix = document.body.classList.contains("lang-en") ? 1 : 0, shown = -1;
