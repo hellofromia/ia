@@ -20,7 +20,7 @@ async function viaClaude(texts: string[], key: string): Promise<string[] | null>
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: Deno.env.get("CLAUDE_MODEL") || "claude-haiku-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt }] }),
   });
-  if (!r.ok) return null;
+  if (!r.ok) { console.log("Claude 오류", r.status, await r.text()); return null; }
   const j = await r.json(), t = (j.content || []).map((c: { text?: string }) => c.text || "").join("");
   const m = t.match(/\[[\s\S]*\]/); if (!m) return null;
   const a = JSON.parse(m[0]); return Array.isArray(a) && a.length === texts.length ? a.map(String) : null;
@@ -31,7 +31,7 @@ async function viaDeepL(texts: string[], key: string): Promise<string[] | null> 
     method: "POST", headers: { Authorization: "DeepL-Auth-Key " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ text: texts, source_lang: "KO", target_lang: "EN-US" }),
   });
-  if (!r.ok) return null;
+  if (!r.ok) { console.log("DeepL 오류", r.status, await r.text()); return null; }
   const j = await r.json(); return (j.translations || []).map((x: { text: string }) => x.text);
 }
 
@@ -39,13 +39,14 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const { texts } = await req.json();
+    console.log("translate 요청", Array.isArray(texts) ? texts.length : texts);
     if (!Array.isArray(texts) || !texts.length || texts.length > 60) return json({ error: "texts" }, 400);
     const list = texts.map((t: unknown) => String(t).slice(0, 300));
     const ck = Deno.env.get("ANTHROPIC_API_KEY"), dk = Deno.env.get("DEEPL_API_KEY");
     let out: string[] | null = null;
     if (ck) out = await viaClaude(list, ck).catch(() => null);
     if (!out && dk) out = await viaDeepL(list, dk).catch(() => null);
-    if (!out) return json({ error: "no translator" }, 502);
+    if (!out) { console.log("번역 실패: 키가 없거나 번역기가 거절함", { claude: !!ck, deepl: !!dk }); return json({ error: "no translator", claude: !!ck, deepl: !!dk }, 502); }
     try {   // 함께 쓰는 번역 모음에 저장
       const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       await sb.from("translations").upsert(list.map((ko, i) => ({ ko, en: out![i] })).filter((r) => r.en), { onConflict: "ko" });

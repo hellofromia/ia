@@ -3108,9 +3108,12 @@ async function translateAll(list) {
     const ks = miss().map(i => need[i]);
     const got = await tmo(fetch(`${SUPABASE_URL}/rest/v1/translations?select=ko,en&ko=in.(${ks.map(k => '"' + k.replace(/"/g, '\\"') + '"').map(encodeURIComponent).join(",")})`, { headers: Store.h() }).then(r => r.ok ? r.json() : []), 6000);
     (got || []).forEach(r => { const i = need.indexOf(r.ko); if (i >= 0 && r.en && !hasKo(r.en)) out[i] = r.en; });
-    if (miss().length) { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h(), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(r => r.ok ? r.json() : null), 15000);
+  } catch (e) { console.info("[번역] 번역 모음 읽기 실패", e); }
+  if (miss().length && SUPABASE_URL) try {
+    { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h(), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(async r => r.ok ? r.json() : (console.info("[번역] translate 함수 오류", r.status, await r.text()), null)), 15000);
+      console.info("[번역] translate 함수 응답", r);
       if (r && Array.isArray(r.out) && r.out.length === idx.length) idx.forEach((i, k) => { if (r.out[k]) out[i] = String(r.out[k]); }); }
-  } catch (e) {}
+  } catch (e) { console.info("[번역] translate 함수 호출 실패", e); }
   if (miss().length) await Promise.all(miss().map(i => tmo(fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q=" + encodeURIComponent(need[i])).then(r => r.json()), 8000)   // 2) 무료 번역기, 답마다 따로 (한꺼번에 보내면 줄이 어긋나 통째로 실패하던 문제)
     .then(j => { out[i] = j[0].map(x => x[0]).join("").trim(); }).catch(() => {})));
   if (miss().length) await Promise.all(miss().map(i => tmo(fetch("https://api.mymemory.translated.net/get?langpair=ko|en&q=" + encodeURIComponent(need[i])).then(r => r.json()), 8000)   // 3) 다른 무료 번역기
