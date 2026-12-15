@@ -58,7 +58,7 @@
   @media (prefers-reduced-motion: reduce) { #nvBody span.pop { animation-duration: .01s; } .nvBurst { display: none; } }
   #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); margin-bottom: -40px; border-radius: 0; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
   #novel article {
-    flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 30px 26px 90px;
+    flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 30px 50px 90px 26px;   /* 오른쪽은 아래 화살표 자리 */
     height: auto; max-height: calc(92vh + 40px); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
   }
   #novel.gal { padding-top: 8vh; }
@@ -76,6 +76,11 @@
     background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.22) 60%, rgba(255, 255, 255, 0.35));
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 1px 3px rgba(10, 25, 70, 0.25); }
   #nvBar.none i { display: none; }
+  #nvBar { display: none !important; }   /* 스크롤바는 없앰 (스크롤은 그대로) */
+  #nvDown { all: unset; position: absolute; right: 18px; bottom: calc(40px + 18px); width: 26px; height: 36px; cursor: pointer; z-index: 3; transition: opacity .25s; }
+  #nvDown svg { width: 100%; height: 100%; display: block; }
+  #nvDown.hide { opacity: 0; pointer-events: none; }
+  #nvDown:focus-visible { outline: 1.5px solid #000; outline-offset: 3px; }
   #novel article::-webkit-scrollbar { display: none; }
   #novel h1 { font: 400 40px/1.15 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.06em; text-align: left; margin: 0 0 34px; padding-right: 118px; }   /* 오른쪽 eng/kor, 글씨 크기와 겹치지 않게 */
   #nvHead { position: relative; }
@@ -94,6 +99,7 @@
   #novel.en #nvBody p { line-height: 1.66; word-break: normal; letter-spacing: 0; }   /* 영문: 시안 화면과 같은 글꼴·행간 */
   #novel.en #nvBody p + p { text-indent: 4ch; }
   #nvKind { position: fixed; top: calc(5vh + env(safe-area-inset-top, 0px)); right: calc(3.4vw + env(safe-area-inset-right, 0px)); z-index: 80; margin: 0; color: #000; font: 400 12px/1 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap; }   /* 화면 오른쪽 위 (어느 화면에서나) */
+  #nvKind { display: none; } body:has(#intro:not(.out)) #nvKind { display: block; }   /* 언어 선택은 첫 화면에서만 (설정처럼) */
   @media (max-width: 700px) { #nvKind { top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; } }
   #nvKind button { all: unset; cursor: pointer; opacity: 0.4; padding: 2px 0; }
   #nvKind button.on { opacity: 1; }
@@ -270,7 +276,7 @@
     #novel.gal { padding-top: 0; }
     #novel h1 { font-size: 30px; margin: 0 0 22px; padding-right: 108px; }
     #nvBody p { margin-bottom: 0; line-height: 1.9; }
-    #nvBar { flex-basis: 12px; }
+    #nvDown { bottom: calc(30px + 14px + env(safe-area-inset-bottom, 0px)); right: 14px; }
     #stop { width: 74px; height: 74px; font-size: 10.5px; }
     #stop svg { width: 104px; height: 80px; }
     #bgBtn { font-size: 10.5px; padding: 7px 12px; }
@@ -355,7 +361,7 @@ Off</span></button>
       <button id="nvGal" type="button">모아 보기</button>
       <button id="nvClose" type="button">닫기</button>
     </div>
-  </article><div id="nvBar" aria-hidden="true"><i></i></div></div>
+  </article><div id="nvBar" aria-hidden="true"><i></i></div><button id="nvDown" type="button" aria-label="맨 아래로"><svg viewBox="0 0 24 34" aria-hidden="true"><path d="M12 1v30M2 21l10 10 10-10" fill="none" stroke="#000" stroke-width="1.6"/></svg></button></div>
 </div>
 
 <script type="module">
@@ -2488,10 +2494,12 @@ const nvArt = document.getElementById("nvArt"), nvBar = document.getElementById(
 function updBar() {
   const sh = nvArt.scrollHeight, ch = nvArt.clientHeight, bh = nvBar.clientHeight;
   nvBar.classList.toggle("none", sh <= ch + 1);
+  document.getElementById("nvDown").classList.toggle("hide", sh - ch - nvArt.scrollTop < 24);   // 맨 아래면 화살표 숨김
   const th = Math.max(36, bh * ch / Math.max(1, sh));
   nvThumb.style.height = th + "px"; nvThumb.style.top = ((bh - th) * nvArt.scrollTop / Math.max(1, sh - ch)) + "px";
 }
 nvArt.addEventListener("scroll", updBar, { passive: true });
+document.getElementById("nvDown").addEventListener("click", () => nvArt.scrollTo({ top: nvArt.scrollHeight, behavior: "smooth" }));   // 가장 아래로
 {
   let drag = false;
   const go = e => { const r = nvBar.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); nvArt.scrollTop = f * (nvArt.scrollHeight - nvArt.clientHeight); };
@@ -3532,7 +3540,7 @@ function jellyShape3D(THREE, rec) {
   const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
   const hasFace = rec.face && rec.face.length, hasGrad = !solid && !!rec.grad;   // 단색 젤리도 눈코입은 그대로
   const soft = c => c.lerp(white, 0.78);
-  const cS = (() => { const c = new THREE.Color(`rgb(${pal.c1})`), h = {}; c.getHSL(h); c.setHSL(h.h, Math.max(h.s, 0.9), Math.max(0.8, Math.min(h.l, 0.85))); return c.convertSRGBToLinear(); })();   // 단색 젤리: 보내 준 분홍 젤리 정도의 맑은 채도로   // 몸 색 그라데이션을 입힐 때: 바탕은 거의 흰색(젤리 색이 살짝만)
+  const cS = (() => { const c = new THREE.Color(`rgb(${pal.c1})`), h = {}; c.getHSL(h); c.setHSL(h.h, Math.max(h.s, 0.72), Math.min(h.l, 0.72)); return c.convertSRGBToLinear(); })();   // 단색 젤리: 진한 채도로 (v99와 같음)   // 몸 색 그라데이션을 입힐 때: 바탕은 거의 흰색(젤리 색이 살짝만)
   for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
     const i = iy * gw + ix, edge = inside[i] ? Math.min(1, din[i] / 4) : 0;
     const h = hOf(i);
