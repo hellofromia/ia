@@ -187,14 +187,14 @@
   #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: auto; bottom: 5vh; margin: 0; pointer-events: none; justify-content: flex-end; }   /* Close: 오른쪽 아래 */
   #gallery.world #galHead button { pointer-events: auto; }
   @media (hover: none) { #gallery.world #galHint { display: none !important; } }
-  #gallery.world #galHint { display: flex; align-items: flex-end; gap: 14px; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; opacity: 0.85; pointer-events: none; --kk: 17px; }
+  #gallery.world #galHint { display: flex; align-items: flex-end; gap: 14px; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; pointer-events: none; --kk: 24px; }
   /* 키 모양 안내: W A S D / 위·아래 / 왼·오른. 아래 끝은 예전 자리 그대로, 위로 두 배 */
   #galHint .kg { display: grid; grid-auto-rows: var(--kk); }
   #galHint .wasd { grid-template-columns: repeat(3, var(--kk)); } #galHint .wasd .kw { grid-column: 2; grid-row: 1; } #galHint .wasd .k:not(.kw) { grid-row: 2; }
   #galHint .ud { grid-template-columns: var(--kk); } #galHint .lr { grid-template-columns: repeat(2, var(--kk)); }
-  #galHint .k { display: flex; align-items: center; justify-content: center; font: 400 11px/1 "OCRA", "OCR A Std", monospace; font-style: normal; color: #000;
-    border: 1.2px solid #000; margin: 0 -1.2px -1.2px 0; box-sizing: border-box; }
-  #galHint .k svg { width: 9px; height: 9px; fill: #000; }
+  #galHint .k { display: flex; align-items: center; justify-content: center; font: 400 15px/1 "OCRA", "OCR A Std", monospace; font-style: normal; color: #000;
+    background: #fff; border: 1px solid #dcdcdc; margin: 0 -1px -1px 0; box-sizing: border-box; }   /* 흰 키, 옅은 회색 테두리 */
+  #galHint .k svg { width: 13px; height: 13px; fill: #000; }
   #gallery.world #galGrid { display: none; }
   #galGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
   .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 0;
@@ -1649,6 +1649,10 @@ let source = video, demoCv = null;
 // 내 젤리: 온보딩을 마친 브라우저는 답을 기억해 두었다가, 첫 화면의 My Jelly로 질문 없이 다시 뗄 수 있음
 const MINE_KEY = "aml-mine", FROZEN_KEY = "aml-frozen", PREFK_KEY = "aml-prefk";
 // 새 젤리의 하체: 아래만 둥글게 볼록한 모양(0 둥근 덩어리, 3 물방울)은 쓰지 않고, mongswel·modi와 같은 종류를 우선
+// 하체를 손으로 바꿔 준 젤리 (답으로 찾음). k: 1 줄기, 2 두 다리, 4 치마, 5 흘러내림, 6·7 아치
+const LOW_OVERRIDE = [
+  { match: a => /카르페/.test(a.motto || "") && /풀내음/.test(a.homeSense || ""), k: 5 },   // ??? (이름을 뗀 젤리): 아래만 볼록하던 하체 → 흘러내리는 방울
+];
 function pickLowKind() { let pk = []; try { pk = (JSON.parse(localStorage.getItem(PREFK_KEY) || "[]") || []).filter(k => k !== 0 && k !== 3); } catch (e) {}
   const pool = pk.length ? pk : [1, 2, 4, 5, 6, 7]; return pool[Math.random() * pool.length | 0]; }
 let RESUME = false;
@@ -1950,7 +1954,7 @@ function intro() {
   const el = document.getElementById("intro");
   if (DEMO && location.hash !== "#demointro") { el.remove(); return Promise.resolve(); }
   const stopWater = introWater(document.getElementById("introWater"));
-  setTimeout(() => document.body.classList.add("btns-on"), 3000);   // 처음 3초는 젤리와 문장만, 그 뒤 버튼이 서서히
+  setTimeout(() => document.body.classList.add("btns-on"), 2000);   // 처음 2초는 젤리와 문장만, 그 뒤 버튼이 서서히
   return new Promise(done0 => {
     const done = () => { setTimeout(stopWater, 900); done0(); };   // 화면이 사라진 뒤 물 그리기도 멈춤
     const card = document.getElementById("introCard"), ready = document.getElementById("ready");
@@ -2937,6 +2941,20 @@ function romanize(name) {
   }
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
+// 형식에 안 맞게 쓴 답 다듬기 (이어지는 말줄임표 "..."는 그대로): 짧은 답 끝의 마침표·느낌표·'요'를 떼고, '하고 싶은 일'은 '~고' 꼴로
+function fixAns(k, v) {
+  if (!v) return v; let t = v;
+  const ell = /(\.\.\.|…)$/.test(t);
+  if (!ell) t = t.replace(/[\s.!?。~]+$/, "");
+  if (!ell && /[가-힣]요$/.test(t) && t.length > 2) t = /[가-힣]이요$/.test(t) && hasBatchim(t.slice(-3, -2)) && !/(고양|아|오|종|놀|나|어린|꼬맹|막둥|멍멍|야옹|친구사|얘|쟤|걔)이요$/.test(t) ? t.slice(0, -2) : hasBatchim(t.slice(-2, -1)) ? t : t.slice(0, -1);   // 동생이요 → 동생, 엄마요 → 엄마
+  if (k === "dream" && !ell) {
+    t = t.replace(/\s*(고\s*)?(싶다|싶어요|싶어|싶습니다|싶음|싶네요)$/, m => m.trim().startsWith("고") ? "고" : "").trim();   // '책을 내고 싶다' → '책을 내고'
+    if (/(하|되|살|가|내|보|만들|쓰|읽|먹|배우)?기$/.test(t) && !/고$/.test(t)) t = t.replace(/기$/, "고");   // '여행 가기' → '여행 가고'
+    else if (/다$/.test(t)) t = t.replace(/다$/, "고");                    // '바다 앞에 살다' → '살고'
+    else if (!/고$/.test(t)) t = t + josa(t, "을") + " 하고";              // '세계 여행' → '세계 여행을 하고'
+  }
+  return t;
+}
 const endDot = t => /[.!?…。~」』"”’)]$/.test(t) ? t : t + ".";
 const clean = v => String(v || "").replace(/\s+/g, " ").trim().slice(0, 80);
 
@@ -2951,14 +2969,14 @@ const QS = [
   { k: "childBook", q: "어릴 때 질리지도 않고 보던 건 뭔가요?", ex: ["로맨스 소설", "만화 영화"], ring: 2, mem: "어릴 적엔 {v}{을} 질리지도 않고 봤다.", no: "어릴 적에 뭘 즐겨 봤는지는 기억나지 않는다." },
   { k: "childFriend", q: "지금은 연락이 끊긴 어릴 적 친구가 있나요?", ex: ["단짝 민서", "수학학원 걔"], ring: 1, mem: "연락이 끊긴 어릴 적 친구 {v}{이} 가끔 그립다.", no: "연락이 끊긴 어릴 적 친구는 딱히 떠오르지 않는다.", rnd: true },
   { k: "leave", q: "처음 집을 멀리 떠나본 건 언제인가요?", ex: ["자취 시작", "세계 여행"], ring: 2, mem: "{v}{으로} 처음 집을 떠났다.", no: "아직 집을 떠나 본 적이 없다.", rnd: true },
-  { k: "precious", q: "지금 가장 소중한 사람은 누구인가요?", ex: ["동생", "오래된 친구"], ring: 0, mem: "가장 소중한 사람은 {v}{이다}.", no: "가장 소중한 사람을 하나만 고르기는 어렵다.", rnd: true },
+  { k: "precious", q: "지금 가장 소중한 사람은 누구인가요?", ex: ["나", "동생", "오래된 친구"], ring: 0, mem: "가장 소중한 사람은 {v}{이다}.", no: "가장 소중한 사람을 하나만 고르기는 어렵다.", rnd: true },
   { k: "pastHouse", q: "누군가와 같이 살다가 따로 살게 된 적 있어요? 누구와요?", ex: ["대학 동기", "첫 룸메이트"], ring: 2, mem: "한때 {v}{와} 함께 살았다.", no: "누군가와 같이 살아 본 적은 없다.", off: true },
   { k: "good", q: "스스로 잘한다고 생각하는 건?", ex: ["그림 그리기", "길 찾기"], ring: 2, mem: "{v}{은} 잘하는 편이다.", no: "딱히 잘하는 건 없다고 생각한다." },
   { k: "bad", q: "반대로 잘 못하는 건?", ex: ["운동", "거절하기"], ring: 2, mem: "{v}{은} 영 서툴다.", no: "못하는 걸 꼽으려니 너무 많다.", rnd: true },
   { k: "word", q: "사람들은 당신을 어떤 사람이라고 하나요?", ex: ["느긋한 사람", "엉뚱한 사람"], ring: 3, mem: "사람들은 나를 ‘{v}’{이라고} 말한다.", no: "사람들이 나를 뭐라고 말하는지는 잘 모른다.", rnd: true },
   { k: "motto", q: "당신의 가치관을 만든 문장 하나.", ex: ["일단 해 보자", "나락도 락이다"], ring: 3, mem: "힘들 때마다 ‘{v}’{이라고} 되뇐다.", no: "힘들 때 되뇌는 말은 따로 없다." },
   { k: "fear", q: "무엇이 무섭나요?", ex: ["깊은 물", "높은 곳"], ring: 3, mem: "{v}{이} 무섭다.", no: "무서운 건 딱히 떠오르지 않는다." },
-  { k: "dream", q: "언젠가 하고 싶은 일은? '-----' 싶다.", ex: ["바다 앞에 살고", "책을 한 권 내고"], ring: 2, mem: "언젠가 {v} 싶다.", no: "아직 하고 싶은 일을 정하지 못했다." },
+  { k: "dream", q: "언젠가 하고 싶은 일은? ~고 싶다.", ex: ["바다 앞에 살고", "책을 한 권 내고"], ring: 2, mem: "언젠가 {v} 싶다.", no: "아직 하고 싶은 일을 정하지 못했다." },
   { k: "future", q: "십 년 뒤에는 어디 있고 싶나요?", ex: ["서울", "작은 작업실"], ring: 3, mem: "십 년 뒤엔 {v}에 있고 싶다.", no: "십 년 뒤는 잘 그려지지 않는다.", off: true },
   { k: "season", q: "좋아하는 계절은요?", ex: ["봄", "여름", "가을", "겨울"], ring: 3, mem: "{v}{을} 좋아한다.", no: "좋아하는 계절은 딱히 없다.", off: true },
   { k: "food", q: "가장 좋아하는 음식은?", ex: ["떡볶이", "핫초코"], ring: 3, mem: "기분이 가라앉으면 {v}{을} 먹는다.", no: "기분이 가라앉으면 아무것도 먹지 않는다.", rnd: true },
@@ -3230,7 +3248,7 @@ function makeStoryFn(vals, name) {
 
 function buildCustom(ans, layout) {
   const name = clean(ans.name) || "젤리", vals = {};
-  QS.forEach((q, i) => { if (!i || !(q.k in ans)) return; const a = ans[q.k]; vals[q.k] = a === null ? null : (q.free ? endDot(clean(a)) : clean(a).replace(q.num ? /\s*(살|세)$/ : /$^/, "")); });
+  QS.forEach((q, i) => { if (!i || !(q.k in ans)) return; const a = ans[q.k]; vals[q.k] = a === null ? null : (q.free ? endDot(clean(a)) : fixAns(q.k, clean(a)).replace(q.num ? /\s*(살|세)$/ : /$^/, "")); });
   const mems = {};
   QS.forEach((q, i) => { if (!i || !(q.k in vals)) return; mems[i] = vals[q.k] === null ? q.no : endDot(subV(q.mem, vals[q.k])); });
   const story = STORY_T.map(para => para.map(([k, t, need]) => {
@@ -3920,12 +3938,16 @@ function startWorld(THREE, list) {
   let FROZEN = {}; try { FROZEN = JSON.parse(localStorage.getItem(FROZEN_KEY) || "{}") || {}; } catch (e) {}
   let frozeNew = false; const prefK = [];
   list.forEach(rec => {
-    const key = rec.id || rec.name, fz = FROZEN[key];
+    const key = rec.id || rec.name;
+    const ov = LOW_OVERRIDE.find(o => o.match(rec.answers || {}));   // 따로 하체를 바꿔 준 젤리
+    if (ov && key && (!FROZEN[key] || FROZEN[key].k !== ov.k || !FROZEN[key].ov)) { FROZEN[key] = { ...(FROZEN[key] || {}), k: ov.k, ov: 1 }; frozeNew = true; }
+    const fz = FROZEN[key];
     const r2 = fz ? { ...rec, lowKind: rec.lowKind != null ? rec.lowKind : fz.k, solid: rec.solid != null ? rec.solid : fz.s } : rec;
     let J; try { J = r2.shape && r2.shape.b ? jellyShape3D(THREE, r2) : jelly3D(THREE, r2); } catch (e) { console.warn(e); return; }
     const { grp, C, alive, hd } = J, rnd = rngOf("p" + (rec.id || rec.name));
     const size0 = Math.max(MIN_SIZE, [1.3, 2.2, 3.4, 4.6, 6][rnd() * 5 | 0] * (0.9 + rnd() * 0.2));   // 크기: mongswel부터 지금의 3배 가까이까지
     const size = rec.gsize || (fz && fz.z) || size0;
+    if (fz && fz.z == null) { fz.z = +size.toFixed(3); if (fz.s == null) fz.s = J.solid; frozeNew = true; }
     if (!fz && key) { FROZEN[key] = { k: J.lowKind != null ? J.lowKind : null, s: J.solid != null ? J.solid : null, z: +size.toFixed(3) }; frozeNew = true; }
     if (/mongswel|modi/i.test((rec.eng || "") + " " + (rec.name || "")) && J.lowKind != null) prefK.push(J.lowKind);   // 이상적인 하체 모양으로 고른 젤리들
     let a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * R, py = FLOOR + size * (1.05 + rnd() * 0.3) + rnd() * 16;
