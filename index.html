@@ -2901,39 +2901,41 @@ function romanize(name) {
 const endDot = t => /[.!?…。~」』"”’)]$/.test(t) ? t : t + ".";
 const clean = v => String(v || "").replace(/\s+/g, " ").trim().slice(0, 80);
 
-// 질문 (+ 이름). off: true는 뺀 질문 (예전 젤리의 조각 배치가 어긋나지 않게 자리만 남겨 둠). ring 0이 가장 안쪽, 5가 가장 바깥(최근 일). mem은 기억 문장, no는 '잘 모르겠어요'를 골랐을 때의 기억
+// 질문 (+ 이름). 순서가 기억 번호라 새 질문은 끝에 붙임. rnd: true는 랜덤 질문(이 중 RND_N개만 물음). off: true는 뺀 질문 (예전 젤리의 조각 배치가 어긋나지 않게 자리만 남겨 둠). ring 0이 가장 안쪽, 5가 가장 바깥(최근 일). mem은 기억 문장, no는 '잘 모르겠어요'를 골랐을 때의 기억
 const QS = [
-  { k: "name", q: "당신의 닉네임", ex: [], ring: 0 },
-  { k: "age", q: "몇 살인가요?", ex: ["21", "34"], ring: 0, mem: "올해 {v}살이다.", no: "나이는 굳이 세지 않는다.", num: true },
-  { k: "home", q: "어디에서 태어나고 자랐나요?", ex: ["바닷가 마을", "서울 변두리"], ring: 1, mem: "{v}에서 태어나고 자랐다.", no: "어디서 자랐는지는 흐릿하다." },
-  { k: "homeSense", q: "그곳을 떠올리면 바로 느껴지는 소리나 냄새는요?", ex: ["뱃고동 소리", "비 온 뒤 흙냄새"], ring: 1, mem: "고향을 떠올리면 {v}{이} 먼저 떠오른다.", no: "고향을 떠올려도 별다른 냄새는 나지 않는다." },
-  { k: "family", q: "어릴 적 집에는 누가 있었나요?", ex: ["엄마와 할머니", "부모님과 동생"], ring: 0, mem: "어릴 적 집에는 {v}{이} 있었다.", no: "어릴 적 집은 대체로 조용했다." },
-  { k: "child", q: "어릴 적 가장 또렷한 장면 하나를 적어 주세요.", ex: ["할머니 손을 잡고 시장에 갔다", "여름마다 계곡에서 놀았다"], ring: 1, mem: "{v}", no: "어릴 적 장면은 대부분 뿌옇게 남아 있다.", free: true },
+  { k: "name", q: "당신의 닉네임", ex: [], ring: 0, ph: "어떤 닉네임이든 상관없어요.", dice: true },
+  { k: "age", q: "몇 살인가요?", ex: ["21", "34", "47"], ring: 0, mem: "올해 {v}살이다.", no: "몇 살 먹었는지는 굳이 세지 않는다.", num: true },
+  { k: "home", q: "어디에서 태어나고 자랐나요?", ex: ["서울 변두리", "바닷가 마을"], ring: 1, mem: "{v}에서 태어나고 자랐다.", no: "어디서 자랐는지는 흐릿하다." },
+  { k: "homeSense", q: "그곳을 떠올리면 바로 느껴지는 소리나 냄새는요?", ex: ["아이들이 떠드는 소리", "비 온 뒤 흙냄새"], ring: 1, mem: "고향을 떠올리면 {v}{이} 먼저 떠오른다.", no: "고향을 떠올려도 별다른 냄새는 나지 않는다.", rnd: true },
+  { k: "family", q: "어릴 적 집에는 누가 있었나요?", ex: ["엄마와 할머니", "부모님과 동생"], ring: 0, mem: "어릴 적 집에는 {v}{와} 함께 살았다.", no: "어릴 적 집의 풍경은 잘 기억나지 않는다." },
+  { k: "child", q: "어릴 적 가장 또렷한 장면 하나를 적어 주세요.", ex: ["여름에 땀을 뻘뻘 흘리며 놀았다", "여름마다 계곡에 놀러갔다"], ring: 1, mem: "{v}", no: "어릴 적 장면은 대부분 뿌옇게 남아 있다.", free: true },
   { k: "childBook", q: "어릴 때 질리지도 않고 보던 건 뭔가요?", ex: ["로맨스 소설", "만화 영화"], ring: 2, mem: "어릴 적엔 {v}{을} 질리지도 않고 봤다.", no: "어릴 적에 뭘 즐겨 봤는지는 기억나지 않는다." },
-  { k: "childFriend", q: "지금은 연락이 끊긴 어릴 적 친구가 있어요? 이름이나 별명만요.", ex: ["옆집 지민", "단짝 수아"], ring: 1, mem: "연락이 끊긴 어릴 적 친구 {v}{이} 가끔 그립다.", no: "연락이 끊긴 어릴 적 친구는 딱히 떠오르지 않는다." },
-  { k: "leave", q: "처음 집을 떠난 건 언제인가요?", ex: ["스무 살 봄", "고등학교 졸업 뒤"], ring: 2, mem: "{v}에 처음 집을 떠났다.", no: "아직 집을 떠나 본 적이 없다." },
-  { k: "precious", q: "지금 가장 소중한 사람은 누구인가요?", ex: ["동생", "오래된 친구"], ring: 0, mem: "가장 소중한 사람은 {v}{이다}.", no: "가장 소중한 사람을 하나만 고르기는 어렵다." },
+  { k: "childFriend", q: "지금은 연락이 끊긴 어릴 적 친구가 있나요?", ex: ["단짝 민서", "수학학원 걔"], ring: 1, mem: "연락이 끊긴 어릴 적 친구 {v}{이} 가끔 그립다.", no: "연락이 끊긴 어릴 적 친구는 딱히 떠오르지 않는다.", rnd: true },
+  { k: "leave", q: "처음 집을 멀리 떠나본 건 언제인가요?", ex: ["자취 시작", "세계 여행"], ring: 2, mem: "{v}{으로} 처음 집을 떠났다.", no: "아직 집을 떠나 본 적이 없다.", rnd: true },
+  { k: "precious", q: "지금 가장 소중한 사람은 누구인가요?", ex: ["동생", "오래된 친구"], ring: 0, mem: "가장 소중한 사람은 {v}{이다}.", no: "가장 소중한 사람을 하나만 고르기는 어렵다.", rnd: true },
   { k: "pastHouse", q: "누군가와 같이 살다가 따로 살게 된 적 있어요? 누구와요?", ex: ["대학 동기", "첫 룸메이트"], ring: 2, mem: "한때 {v}{와} 함께 살았다.", no: "누군가와 같이 살아 본 적은 없다.", off: true },
-  { k: "good", q: "스스로 잘한다고 생각하는 건?", ex: ["남의 말 듣기", "길 찾기"], ring: 2, mem: "{v}{은} 잘하는 편이다.", no: "딱히 잘하는 건 없다고 생각한다." },
-  { k: "bad", q: "반대로 잘 못하는 건?", ex: ["운동", "거절하기"], ring: 2, mem: "{v}{은} 영 서툴다.", no: "못하는 걸 꼽으려니 너무 많다." },
-  { k: "word", q: "사람들은 당신을 어떤 사람이라고 하나요?", ex: ["느긋한 사람", "엉뚱한 사람"], ring: 3, mem: "사람들은 나를 ‘{v}’{이라고} 말한다.", no: "사람들이 나를 뭐라고 말하는지는 잘 모른다." },
-  { k: "motto", q: "당신의 가치관을 만든 문장 하나.", ex: ["어떻게든 되겠지", "일단 해 보자"], ring: 3, mem: "힘들 때마다 ‘{v}’{이라고} 되뇐다.", no: "힘들 때 되뇌는 말은 따로 없다." },
+  { k: "good", q: "스스로 잘한다고 생각하는 건?", ex: ["그림 그리기", "길 찾기"], ring: 2, mem: "{v}{은} 잘하는 편이다.", no: "딱히 잘하는 건 없다고 생각한다." },
+  { k: "bad", q: "반대로 잘 못하는 건?", ex: ["운동", "거절하기"], ring: 2, mem: "{v}{은} 영 서툴다.", no: "못하는 걸 꼽으려니 너무 많다.", rnd: true },
+  { k: "word", q: "사람들은 당신을 어떤 사람이라고 하나요?", ex: ["느긋한 사람", "엉뚱한 사람"], ring: 3, mem: "사람들은 나를 ‘{v}’{이라고} 말한다.", no: "사람들이 나를 뭐라고 말하는지는 잘 모른다.", rnd: true },
+  { k: "motto", q: "당신의 가치관을 만든 문장 하나.", ex: ["일단 해 보자", "나락도 락이다"], ring: 3, mem: "힘들 때마다 ‘{v}’{이라고} 되뇐다.", no: "힘들 때 되뇌는 말은 따로 없다." },
   { k: "fear", q: "무엇이 무섭나요?", ex: ["깊은 물", "높은 곳"], ring: 3, mem: "{v}{이} 무섭다.", no: "무서운 건 딱히 떠오르지 않는다." },
-  { k: "dream", q: "언젠가 하고 싶은 일은요? '-----' 싶다.", ex: ["바다 앞에 살고", "책을 한 권 내고"], ring: 2, mem: "언젠가 {v} 싶다.", no: "아직 하고 싶은 일을 정하지 못했다." },
-  { k: "future", q: "십 년 뒤에는 어디 있고 싶나요?", ex: ["고향", "작은 작업실"], ring: 3, mem: "십 년 뒤엔 {v}에 있고 싶다.", no: "십 년 뒤는 잘 그려지지 않는다." },
+  { k: "dream", q: "언젠가 하고 싶은 일은? '-----' 싶다.", ex: ["바다 앞에 살고", "책을 한 권 내고"], ring: 2, mem: "언젠가 {v} 싶다.", no: "아직 하고 싶은 일을 정하지 못했다." },
+  { k: "future", q: "십 년 뒤에는 어디 있고 싶나요?", ex: ["서울", "작은 작업실"], ring: 3, mem: "십 년 뒤엔 {v}에 있고 싶다.", no: "십 년 뒤는 잘 그려지지 않는다.", off: true },
   { k: "season", q: "좋아하는 계절은요?", ex: ["봄", "여름", "가을", "겨울"], ring: 3, mem: "{v}{을} 좋아한다.", no: "좋아하는 계절은 딱히 없다.", off: true },
-  { k: "food", q: "기분이 가라앉을 때 먹는 건?", ex: ["떡볶이", "따뜻한 우유"], ring: 3, mem: "기분이 가라앉으면 {v}{을} 먹는다.", no: "기분이 가라앉으면 아무것도 먹지 않는다.", off: true },
-  { k: "like", q: "요즘 좋아하는 것 하나만요.", ex: ["리소 인쇄", "밤 산책"], ring: 4, mem: "요즘은 {v}{을} 좋아한다.", no: "요즘은 좋아하는 게 잘 생기지 않는다." },
-  { k: "live", q: "지금은 어디에 살아요?", ex: ["학교 앞 원룸", "본가"], ring: 4, mem: "지금은 {v}에서 산다.", no: "지금 사는 곳은 말하지 않기로 했다." },
-  { k: "companion", q: "현재 같이 사는 사람이나 동물이 있어요?", ex: ["고양이 한 마리", "엄마"], ring: 4, mem: "{v}{와} 함께 산다.", no: "혼자 산다.", noLabel: "혼자 살아요" },
+  { k: "food", q: "가장 좋아하는 음식은?", ex: ["떡볶이", "핫초코"], ring: 3, mem: "기분이 가라앉으면 {v}{을} 먹는다.", no: "기분이 가라앉으면 아무것도 먹지 않는다.", rnd: true },
+  { k: "like", q: "요즘 좋아하는 건 무엇인가요?", ex: ["게임", "밤 산책", "독서"], ring: 4, mem: "요즘은 {v}{을} 좋아한다.", no: "요즘은 좋아하는 게 잘 생기지 않는다." },
+  { k: "live", q: "지금은 어디에 사나요?", ex: ["학교 앞 원룸", "본가"], ring: 4, mem: "지금은 {v}에서 산다.", no: "지금 사는 곳은 말하지 않기로 했다.", rnd: true },
+  { k: "companion", q: "현재 같이 사는 사람이나 동물이 있나요?", ex: ["부모님", "고양이 한 마리"], ring: 4, mem: "{v}{와} 함께 산다.", no: "혼자 산다.", noLabel: "혼자 살아요" },
   { k: "days", q: "요즘 하루는 대부분 무엇으로 채워지나요?", ex: ["과제와 아르바이트", "회사 일"], ring: 4, mem: "요즘 하루는 대부분 {v}{으로} 채워진다.", no: "요즘 하루는 이렇다 할 것 없이 흘러간다." },
-  { k: "friend", q: "요즘 자주 만나는 사람들은?", ex: ["과 친구들", "회사 동기"], ring: 4, mem: "요즘은 {v}{와} 자주 만난다.", no: "요즘은 사람을 잘 만나지 않는다." },
+  { k: "friend", q: "요즘 자주 만나는 사람들은?", ex: ["형", "동기들", "회사 동료"], ring: 4, mem: "요즘은 {v}{와} 자주 만난다.", no: "요즘은 사람을 잘 만나지 않는다." },
   { k: "keep", q: "당신의 가치관을 만든 문장 하나.", ex: ["천천히 가도 괜찮다", "남에게 친절하자"], ring: 1, mem: "나를 만든 문장이 하나 있다. ‘{v}’", no: "나를 만든 문장은 아직 찾지 못했다.", off: true },
   { k: "annoy", q: "요즘 괜히 거슬리는 사람이나 사실은요?", ex: ["옆자리 사람의 한숨", "새벽 알람"], ring: 5, mem: "요즘 {v}{이} 거슬린다.", no: "요즘은 딱히 거슬리는 게 없다.", off: true },
-  { k: "place", q: "요즘 자주 가는 곳은?", ex: ["동네 도서관", "학교 앞 카페"], ring: 5, mem: "요즘 {v}에 자주 간다.", no: "요즘은 집 밖에 잘 나가지 않는다." },
-  { k: "recent1", q: "최근 있었던 재밌는 일 하나.", ex: ["친구와의 약속에 또 늦었다", "새 운동화를 샀다"], ring: 5, mem: "{v}", no: "최근 한 달은 별일 없이 지나갔다.", free: true },
-  { k: "recent2", q: "하나 더 있다면요?", ex: ["밤새 과제를 했다", "오랜만에 엄마와 통화했다"], ring: 5, mem: "{v}", no: "그 밖엔 특별한 일이 없었다.", free: true, off: true },
+  { k: "place", q: "요즘 자주 가는 곳은?", ex: ["동네 도서관", "학교 앞 카페"], ring: 5, mem: "요즘 {v}에 자주 간다.", no: "요즘은 집 밖에 잘 나가지 않는다.", rnd: true },
+  { k: "recent1", q: "최근 있었던 재밌는 일 하나.", ex: ["이틀 연속 밤을 샜다", "또 과소비했다"], ring: 5, mem: "{v}", no: "최근 한 달은 별일 없이 지나갔다.", free: true },
+  { k: "recent2", q: "또 있나요?", ex: ["새 옷을 장만했다", "사람들 앞에서 넘어졌다"], ring: 5, mem: "{v}", no: "그 밖엔 특별한 일이 없었다.", free: true, rnd: true },
   { k: "today", q: "마지막으로, 오늘 여기 오기 전에 뭘 했나요?", ex: ["점심을 먹었다", "버스를 놓쳤다"], ring: 5, mem: "{v}", no: "오늘 여기 오기 전의 일은 벌써 흐릿하다.", free: true },
+  { k: "_nameSlot", q: "", ex: [], ring: 0, off: true },   // 31: 이름 기억 번호 자리 (비워 둠)
+  { k: "gender", q: "성별이 어떻게 되나요?", ex: ["여성", "남성"], ring: 0, mem: "나는 {v}{이다}.", no: "성별은 굳이 말하지 않기로 했다.", noLabel: "말하고 싶지 않아요" },
 ];
 // 이야기: 오늘에서 시작해 지금의 생활, 성격, 어린 시절로 갔다가 앞날과 이름으로 돌아옴
 // [키, 문장] {v} 그 답, {v}{조사}, {N:조사} 이름 또는 '그', {@키} 다른 답 / [0, 문장, [키들]] 이어 주는 문장
@@ -2968,6 +2970,7 @@ const STORY_T = [
   [["dream", "언젠가는 {v} 싶다. 아직은 소리 내어 말하는 날보다 속으로만 말하는 날이 많다."],
    ["future", "십 년 뒤엔 {v}에 있고 싶다."],
    ["age", "올해 나는 {v}살이다. 몸은 그 나이만큼 굳었지만, 아직 출렁일 데가 남아 있다."],
+   ["gender", "나는 {v}{이다}."],
    ["keep", "그리고 나를 만든 문장이 하나 있다. ‘{v}’"],
    ["N", "내 이름은 {name}. 몸의 어디를 떼어 내도, 그 이름은 가장 안쪽에 남아 있다."],
    [0, "오늘도 나는 {@live}의 불을 끄고 눕는다.", ["live"]]],
@@ -3004,12 +3007,13 @@ const STORY_E = [
   [["dream", "Someday I want to {v}. For now, I say it to myself more often than out loud."],
    ["future", "Ten years from now, I want to be in {v}."],
    ["age", "This year I am {v}. My body has stiffened by that many years, but there is still somewhere left to wobble."],
+   ["gender", "I am {v}."],
    ["keep", "And there is one sentence that made me. ‘{v}’"],
    ["N", "My name is {name}. Whatever part of my body is torn away, that name stays at the very center."],
    [0, "Tonight again, I turn off the light in {@live} and lie down.", ["live"]]],
 ];
-const NO_E = { age: "I don't bother counting my age.", home: "Where I grew up is blurry.", homeSense: "Thinking of home, no particular smell comes back.",
-  family: "My childhood home was mostly quiet.", child: "Most scenes from my childhood remain hazy.", childBook: "I can't remember what I loved to watch as a kid.",
+const NO_E = { gender: "I decided not to say what my gender is.", age: "I don't bother counting my age.", home: "Where I grew up is blurry.", homeSense: "Thinking of home, no particular smell comes back.",
+  family: "I can't really picture my childhood home.", child: "Most scenes from my childhood remain hazy.", childBook: "I can't remember what I loved to watch as a kid.",
   childFriend: "No lost childhood friend comes to mind.", leave: "I have never left home.", precious: "It's hard to pick just one most precious person.",
   pastHouse: "I have never lived with anyone.", good: "I don't think I'm especially good at anything.", bad: "There are too many things I'm bad at to name.",
   word: "I don't really know what people call me.", motto: "I have no words I repeat on hard days.", fear: "Nothing scary comes to mind.",
@@ -3045,13 +3049,20 @@ async function translateAll(list) {
   return true;
 }
 const QID = {}; QS.forEach((q, i) => { if (i) QID[q.k] = i; });   // 이름 말고는 질문 순서가 기억 번호
-const QA = QS.map((q, i) => i).filter(i => !QS[i].off);   // 실제로 묻는 질문
-const NAME_ID = QS.length;                                           // buildChar가 이름 기억에 붙이는 번호 (30 + 1)
+const ASK_ORDER = ["name", "age", "gender", "home", "homeSense", "family", "child", "childBook", "childFriend", "leave", "precious", "pastHouse", "good", "bad", "word", "motto", "fear", "dream", "future", "season", "food", "like", "live", "companion", "days", "friend", "keep", "annoy", "place", "recent1", "recent2", "today"].map(k => QS.findIndex(q => q.k === k));   // 묻는 순서 (문장 모음 순서)
+const RND_N = 3;   // 랜덤 질문 중 몇 개를 물을지
+function pickQA() {   // 기본 질문은 모두, 랜덤 질문은 RND_N개만 골라 문장 모음 순서대로
+  const rnd = ASK_ORDER.filter(i => QS[i].rnd && !QS[i].off).sort(() => Math.random() - 0.5).slice(0, RND_N);
+  return ASK_ORDER.filter(i => !QS[i].off && (!QS[i].rnd || rnd.includes(i)));
+}
+const qaOf = layout => { const has = new Set(layout.order); return ASK_ORDER.filter(i => i === 0 || has.has(i)); };   // 저장된 젤리가 받았던 질문
+let QA = pickQA();   // 실제로 묻는 질문
+const NAME_ID = 31;                                                  // buildChar가 이름 기억에 붙이는 번호 (예전 젤리와 맞추려고 고정)
 const subV = (t, v) => t.replace(/‘\{v\}’\{([^}]+)\}/g, (_, j) => `‘${v}’` + josa(v, j)).replace(/\{v\}\{([^}]+)\}/g, (_, j) => v + josa(v, j)).replace(/\{v\}/g, v);
 // 조각 배치: 같은 고리 안에서는 순서를 섞어 사람마다 모양이 다름
-function makeLayout() {
+function makeLayout(qa) {
   const ringN = [0, 0, 0, 0, 0, 0], byRing = [[], [], [], [], [], []];
-  QS.forEach((q, i) => { if (i && !q.off) { ringN[q.ring]++; byRing[q.ring].push(i); } });
+  qa.forEach(i => { if (i) { ringN[QS[i].ring]++; byRing[QS[i].ring].push(i); } });
   byRing.forEach(a => a.sort(() => Math.random() - 0.5));
   return { ringN, order: byRing.flat(), weight: ringN.map(n => Array.from({ length: n }, () => +(0.8 + Math.random() * 0.6).toFixed(2))),
     roff: Array.from({ length: 6 }, () => +(Math.random() * 0.3).toFixed(3)) };
@@ -3081,11 +3092,11 @@ const NOVEL_KO = [
    ["그 집에는 {family|이} 있었다. 그때는 그 자리가 영원할 줄 알았다."],
    ["{child} {childBook|을} 질리지도 않고 보던 때였다.", "{child}", "그땐 {childBook|을} 질리지도 않고 봤다."],
    ["같이 놀던 {childFriend|과}는 연락이 끊긴 지 오래다. 얼굴은 흐릿한데 그리움은 이상하게 또렷하다."]],
-  [["{leave}, 나는 처음 그 집을 떠났다. 그 뒤로 몸은 몇 번이나 모양을 바꿨다."],
+  [["{leave|으로} 나는 처음 그 집을 떠났다. 그 뒤로 몸은 몇 번이나 모양을 바꿨다."],
    ["한때는 {pastHouse|와} 함께 살았다. 같이 사는 동안 우리는 자주 서로에게 들러붙었다."],
    ["지금 가장 소중한 사람은 {precious|이다}. 그 이름을 떠올리면 몸이 조금 덜 흔들린다."]],
   [["언젠가는 {dream} 싶다. 십 년 뒤엔 {future}에 있고 싶다. 아직은 속으로만 말하는 날이 더 많다.", "언젠가는 {dream} 싶다. 아직은 속으로만 말하는 날이 더 많다.", "십 년 뒤엔 {future}에 있고 싶다."],
-   ["올해 나는 {age}살이다. 몸은 그만큼 굳었지만, 아직 출렁일 데가 남아 있다."],
+   ["올해 나는 {age}살, {gender|이다}. 몸은 그만큼 굳었지만, 아직 출렁일 데가 남아 있다.", "올해 나는 {age}살이다. 몸은 그만큼 굳었지만, 아직 출렁일 데가 남아 있다.", "나는 {gender|이다}."],
    ["나를 만든 문장이 하나 있다. ‘{keep}’"],
    ["내 이름은 {N|이다}. 몸의 어디를 떼어 내도, 그 이름은 가장 안쪽에 남아 있다."],
    ["오늘도 나는 {live}의 불을 끄고 눕는다.", "오늘도 나는 불을 끄고 눕는다."]],
@@ -3114,16 +3125,16 @@ const NOVEL_EN = [
    ["Once I lived with {pastHouse}. While we lived together, we often stuck to each other."],
    ["The most precious person to me now is {precious}. When I think of that name, my body shakes a little less."]],
   [["Someday I want to {dream}. Ten years from now, I want to be in {future}. For now I mostly say it only to myself.", "Someday I want to {dream}. For now I mostly say it only to myself.", "Ten years from now, I want to be in {future}."],
-   ["This year I am {age}. My body has stiffened that much, but there is still somewhere left to wobble."],
+   ["This year I am {age}, and {gender}. My body has stiffened that much, but there is still somewhere left to wobble.", "This year I am {age}. My body has stiffened that much, but there is still somewhere left to wobble.", "I am {gender}."],
    ["There is one sentence that made me. ‘{keep}’"],
    ["My name is {N}. Whatever part of my body is torn away, that name stays at the very center."],
    ["Tonight again, I turn off the light in {live} and lie down.", "Tonight again, I turn off the light and lie down."]],
 ];
 // 막 뗀 기억이 남기는 흐린 말
-const VAGUE_KO = { home: "어딘가", homeSense: "무슨 냄새", family: "누군가", childBook: "무언가", childFriend: "누군가", leave: "언젠가", precious: "누군가", good: "뭔가", bad: "뭔가",
+const VAGUE_KO = { gender: "누군가", home: "어딘가", homeSense: "무슨 냄새", family: "누군가", childBook: "무언가", childFriend: "누군가", leave: "언젠가", precious: "누군가", good: "뭔가", bad: "뭔가",
   word: "무슨 말", motto: "어떤 말", fear: "무언가", dream: "무언가 하고", future: "어딘가", like: "무언가", live: "어딘가", companion: "누군가", days: "무언가", friend: "누군가",
   place: "어딘가", pastHouse: "누군가", season: "어느 계절", food: "무언가", keep: "어떤 문장", annoy: "무언가" };
-const VAGUE_EN = { home: "somewhere", homeSense: "Some smell", family: "someone", childBook: "something", childFriend: "someone", leave: "at some point", precious: "someone", good: "something", bad: "something",
+const VAGUE_EN = { gender: "someone", home: "somewhere", homeSense: "Some smell", family: "someone", childBook: "something", childFriend: "someone", leave: "at some point", precious: "someone", good: "something", bad: "something",
   word: "some word", motto: "some words", fear: "Something", dream: "do something", future: "somewhere", like: "something", live: "somewhere", companion: "someone", days: "something", friend: "someone",
   place: "somewhere", pastHouse: "someone", season: "some season", food: "something", keep: "some sentence", annoy: "something" };
 // 문장째 흐려지는 기억 (혼자 쓰일 때)
@@ -3279,23 +3290,30 @@ function setCustomChar() {
   return C;
 }
 function askStart() {
-  ASK.active = true; ASK.done = false; ASK.i = 0; ASK.ans = {}; ASK.layout = makeLayout(); ASK.pal = Math.random() * 5 | 0; ASK.rec = null; ASK.token = uid();
+  ASK.active = true; ASK.done = false; ASK.i = 0; ASK.ans = {}; QA = pickQA(); ASK.layout = makeLayout(QA); ASK.pal = Math.random() * 5 | 0; ASK.rec = null; ASK.token = uid();
   setCustomChar(); FORCE_CI = CUSTOM_CI;
   persons.forEach((P, k) => { persons[k] = swapPerson(P, CUSTOM_CI); hideUnanswered(persons[k]); });
   stopped = true; grabbing = null; grabP = null; hovered = null; hoverP = null; tornOnce = false;
   stopBtn.hidden = true; novel.hidden = true; WX.at = 0; WX.phase = "wait";
   askEl.hidden = false; askEl.classList.remove("fin"); askShow();
 }
+const NICK_A = ["말랑한", "졸린", "반짝이는", "느긋한", "수줍은", "엉뚱한", "출렁이는", "동그란", "투명한", "새콤한", "녹아내리는", "말없는"];
+const NICK_B = ["젤리", "푸딩", "곰", "구름", "두부", "물방울", "복숭아", "해파리", "달팽이", "떡", "양말", "감자"];
+const randNick = () => NICK_A[Math.random() * NICK_A.length | 0] + " " + NICK_B[Math.random() * NICK_B.length | 0];
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
   const pos = QA.indexOf(ASK.i);
   el("askNum").textContent = String(pos + 1).padStart(2, "0") + " / " + QA.length;
   el("askBar").style.width = (pos / QA.length * 100) + "%";
   el("askQ").textContent = q.q; el("askSub").textContent = q.sub || ""; el("askSub").hidden = !q.sub;
-  const inp = el("askIn"); inp.value = typeof ASK.ans[q.k] === "string" ? ASK.ans[q.k] : ""; inp.placeholder = q.ex[0] ? "예: " + q.ex[0] : "";
+  const inp = el("askIn"); inp.value = typeof ASK.ans[q.k] === "string" ? ASK.ans[q.k] : ""; inp.placeholder = q.ph || (q.ex[0] ? "예: " + q.ex[0] : "");
   inp.inputMode = q.num ? "numeric" : "text";
   const ex = el("askEx"); ex.textContent = "";
   q.ex.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { inp.value = t; inp.focus(); }; ex.appendChild(b); });
+  if (q.dice) { const b = document.createElement("button"); b.type = "button"; b.textContent = "주사위 굴리기"; b.className = "dice";   // 게임처럼 굴려서 닉네임 고르기
+    b.onclick = () => { if (b.disabled) return; b.disabled = true; let n = 0, stop = false; const at = ASK.i; inp.addEventListener("input", () => { stop = true; }, { once: true });   // 직접 치거나 다음 질문으로 가면 멈춤
+      const roll = () => { if (stop || ASK.i !== at) { b.disabled = false; return; } inp.value = randNick(); if (++n < 12) setTimeout(roll, 40 + n * 12); else { b.disabled = false; inp.focus(); } }; roll(); };
+    ex.appendChild(b); }
   el("askNo").hidden = !q.mem; el("askNo").textContent = q.noLabel || "잘 모르겠어요";
   el("askBack").hidden = ASK.i === 0; el("askMsg").textContent = "";
   setTimeout(() => inp.focus({ preventScroll: true }), 30);
@@ -3937,14 +3955,14 @@ document.getElementById("nvGal").addEventListener("click", async () => { clearTi
 if (GAL_ONLY) { stopBtn.hidden = true; openGallery(); }
 else if (RESUME && mineRec()) {   // My Jelly: 저장된 답으로 질문 없이, 기억을 모두 되찾은 젤리로 다시 떼기 (새 기록으로 저장, 예전 젤리도 남음)
   const { m, r } = mineRec();
-  askStart(); ASK.layout = r.layout; ASK.pal = (r.pal | 0) % 5; setCustomChar();
+  askStart(); ASK.layout = r.layout; QA = qaOf(r.layout); ASK.pal = (r.pal | 0) % 5; setCustomChar();
   for (const q of QA.map(i => QS[i])) askAnswer(q.k in r.answers && r.answers[q.k] !== null ? r.answers[q.k] : (q.k === "name" ? (r.name || "젤리") : null));
   ASK.rec = { face: r.face || null }; ASK.resume = false; askBegin();   // 새 기록으로 시작 (예전 젤리는 모아 보기에 그대로 남음)
 }
 else if (SKIP_ASK || (DEMO && location.hash !== "#demoask" && location.hash !== "#demointro")) {
   if (SKIP_ASK) Store.remote = false;
   askStart();
-  const EX = { name: "나림", age: "21", home: "부산 영도", homeSense: "뱃고동 소리", family: "엄마와 할머니", child: "할머니 손을 잡고 시장에 갔다", childBook: "만화 영화", childFriend: "옆집 지민", leave: "스무 살 봄", precious: "동생", pastHouse: "기숙사 룸메이트", good: "남의 말 듣기", bad: "거절하기", word: "엉뚱한 사람", motto: "일단 해 보자", fear: "깊은 물", dream: "작은 스튜디오를 열고", future: "바다가 보이는 작업실", season: "여름", food: "떡볶이", like: "리소 인쇄", live: "학교 앞 원룸", companion: null, days: "과제와 작업", friend: "과 친구들", keep: "천천히 가도 괜찮다", annoy: "새벽 알람", place: "학교 앞 카페", recent1: "교환학생에 합격했다", recent2: "밤새 젤리 웹사이트를 고쳤다", today: "점심을 먹고 버스를 탔다" };
+  const EX = { name: "나림", age: "21", gender: "여성", home: "부산 영도", homeSense: "뱃고동 소리", family: "엄마와 할머니", child: "할머니 손을 잡고 시장에 갔다", childBook: "만화 영화", childFriend: "옆집 지민", leave: "스무 살 봄", precious: "동생", pastHouse: "기숙사 룸메이트", good: "남의 말 듣기", bad: "거절하기", word: "엉뚱한 사람", motto: "일단 해 보자", fear: "깊은 물", dream: "작은 스튜디오를 열고", future: "바다가 보이는 작업실", season: "여름", food: "떡볶이", like: "리소 인쇄", live: "학교 앞 원룸", companion: null, days: "과제와 작업", friend: "과 친구들", keep: "천천히 가도 괜찮다", annoy: "새벽 알람", place: "학교 앞 카페", recent1: "교환학생에 합격했다", recent2: "밤새 젤리 웹사이트를 고쳤다", today: "점심을 먹고 버스를 탔다" };
   for (const q of QA.map(i => QS[i])) askAnswer(EX[q.k] === undefined ? "?" : EX[q.k]);
   askBegin();
 } else askStart();
