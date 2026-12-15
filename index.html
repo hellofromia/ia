@@ -200,18 +200,21 @@
   #introWater { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 0; }
   #readyQ, #ready { position: relative; z-index: 1; }
   /* 첫 화면: 그린 선 모양의 젤리 위에 문장을 끊어 얹음 (글자는 따로 된 층). 기준 틀 1128×640 안의 비율 */
-  #introCard { --bw: min(100vw, 176.25vh); --bh: calc(var(--bw) * 0.5674); }
+  #introCard { --bw: min(108vw, 211.5vh); --bh: calc(var(--bw) * 0.5674); }   /* 젤리와 문장: 전보다 1.2배 (가로가 좁은 화면에선 양끝이 잘리지 않는 만큼까지) */
   #readyQ { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0 !important; }
   #introWords { position: absolute; left: calc(50% - var(--bw) / 2); top: calc(50% - var(--bh) / 2); width: var(--bw); height: var(--bh); z-index: 2; pointer-events: none; }
   #introWords span { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); transform: translate(-50%, -50%); white-space: nowrap;
     font: 400 calc(var(--bh) * 0.075)/1 "IosevkaTSL", "Courier New", monospace; color: inherit; }
   #introCard #ready { position: absolute; left: 50%; top: calc(50% + var(--bh) * 0.39); margin: 0; transform: translate(-50%, 14px); z-index: 3; }
-  #introCard #ready { animation-name: readyIn2; }
+  #introCard #ready { animation: none; transform: translate(-50%, 0); }
   body.lang-en #intro, body.lang-en #introCard { background-color: #5405DD; color: #fff; }
   body.lang-en #nvKind { color: #fff; }
   #intro { transition: background-color 2.2s ease-in-out, opacity .7s ease; }
   /* 아래 버튼들: Yes와 같은 높이·글자 크기로 한 줄에 맞춤 */
-  #introCard { --ib-h: clamp(38px, 3.1vw, 54px); --ib-f: clamp(15px, 1.5vw, 26px); --ib-b: 5vh; }
+  #introCard { --ib-h: clamp(27px, 2.17vw, 38px); --ib-f: clamp(10.5px, 1.05vw, 18px); --ib-b: 5vh; }   /* 버튼: 전보다 0.7배 */
+  /* 처음엔 젤리와 문장만. 버튼과 kor / eng는 3초 뒤에 서서히 */
+  #introCard #introNav, #introCard > #introAbout, #nvKind, #introCard #ready { opacity: 0; transition: opacity 1.4s ease, background-color 2.2s ease-in-out, color 2.2s ease-in-out; pointer-events: none; }
+  body.btns-on #introCard #introNav, body.btns-on #introCard > #introAbout, body.btns-on #nvKind, body.btns-on #introCard #ready { opacity: 1; pointer-events: auto; }
   #introCard #ready { top: auto; bottom: var(--ib-b); height: var(--ib-h); width: calc(var(--ib-h) * 2.3); padding: 0.18em 0 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: var(--ib-f); }   /* 글자가 눈으로 보기에 가운데 오도록 살짝 아래로 */
   #introCard #introNav { bottom: var(--ib-b); align-items: center; }
   #introCard > #introAbout { bottom: var(--ib-b); }
@@ -243,7 +246,7 @@
   #readyQ { margin: 13vh 0 0; font-size: clamp(18px, 2.1vw, 40px); letter-spacing: 0.08em; line-height: 1.2; text-align: center; }
   #ready { all: unset; cursor: pointer; margin: 3.6vh 0 0; font-size: clamp(14px, 1.3vw, 24px); letter-spacing: 0.08em; line-height: 1; text-align: center;
     border: 1.5px solid currentColor; border-radius: 999px; padding: 0.7em 1.6em; color: inherit;
-    opacity: 0; transform: translateY(14px); pointer-events: none; animation: readyIn 1.1s ease 2s forwards; }
+    opacity: 0; transform: translateY(14px); pointer-events: none; animation: readyIn 1.4s ease 3s forwards; }
   #ready:hover { background: rgba(255,255,255,0.25); }
   @keyframes readyIn { to { opacity: 1; transform: none; pointer-events: auto; } }
   #ready:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; border-radius: 4px; }
@@ -266,8 +269,8 @@
     #ready { font-size: 15px; }
     #introNav { right: 14px; bottom: calc(4vh + env(safe-area-inset-bottom, 0px)); }
     #introCard > #introAbout { left: 14px; }
-    #introCard { --ib-h: 36px; --ib-f: 13px; --ib-b: calc(4vh + env(safe-area-inset-bottom, 0px)); }
-    #introCard #ready { bottom: calc(var(--ib-b) + 52px); height: 44px; width: 104px; font-size: 17px; }   /* 폰: Yes는 아래 줄 바로 위 */
+    #introCard { --ib-h: 32px; --ib-f: 12px; --ib-b: calc(4vh + env(safe-area-inset-bottom, 0px)); }
+    #introCard #ready { bottom: calc(var(--ib-b) + 46px); height: 36px; width: 82px; font-size: 14px; }   /* 폰: Yes는 아래 줄 바로 위 */
     #introMine, #introAbout, #introGal { font-size: 12px; padding: 8px 13px; }
     #ask { left: 10px; right: 10px; width: auto; top: calc(10px + env(safe-area-inset-top, 0px)); max-height: 46vh; padding: 16px 18px 14px; }
     #askQ { font-size: 18px; margin: 12px 0 2px; }
@@ -1870,6 +1873,7 @@ function intro() {
   const el = document.getElementById("intro");
   if (DEMO && location.hash !== "#demointro") { el.remove(); return Promise.resolve(); }
   const stopWater = introWater(document.getElementById("introWater"));
+  setTimeout(() => document.body.classList.add("btns-on"), 3000);   // 처음 3초는 젤리와 문장만, 그 뒤 버튼이 서서히
   return new Promise(done0 => {
     const done = () => { setTimeout(stopWater, 900); done0(); };   // 화면이 사라진 뒤 물 그리기도 멈춤
     const card = document.getElementById("introCard"), ready = document.getElementById("ready");
