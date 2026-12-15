@@ -141,7 +141,7 @@
   #galCount { font: 400 13px/1 "OCRA", "OCR A Std", monospace; padding-bottom: 8px; flex: 1; }
   /* Music 버튼: About my Life 버튼(#stop)과 같은 크기, 글자 수치 */
   #galMusic { position: absolute; left: 4vw; top: 5vh; z-index: 4; width: 92px; height: 92px; border: 0; padding: 0; border-radius: 50%;
-    background: #00EA69; color: #000; cursor: pointer; font: 400 13px/1.35 "OCRA", "OCR A Std", "OCR A Extended", "Courier New", monospace; letter-spacing: 0.04em; will-change: transform; }
+    background: #00D861; color: #000; cursor: pointer; font: 400 13px/1.35 "OCRA", "OCR A Std", "OCR A Extended", "Courier New", monospace; letter-spacing: 0.04em; will-change: transform; }
   #galMusic span { display: block; white-space: pre; pointer-events: none; transform: translateY(var(--mdy, 2.5px)); }
   #galMusic:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
   @media (max-width: 700px) { #galMusic { left: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); width: 74px; height: 74px; font-size: 11.5px; --mdy: 3px; } }
@@ -3203,7 +3203,7 @@ const MSPIN = { a: 0, v: 0, hover: false, noHover: false, on: false, raf: 0, t: 
 function musicTick(now) {
   const b = document.getElementById("galMusic"); if (!b) return;
   const dt = Math.min(0.05, (now - (MSPIN.t || now)) / 1000); MSPIN.t = now;
-  const target = MSPIN.on ? 100 : (MSPIN.hover && !MSPIN.noHover) ? 44 : null;   // 도/초
+  const target = MSPIN.on ? 150 : (MSPIN.hover && !MSPIN.noHover) ? 66 : null;   // 도/초
   if (target !== null) { MSPIN.v += (target - MSPIN.v) * Math.min(1, dt * 4); MSPIN.a += MSPIN.v * dt; }
   else {
     const rest = Math.round(MSPIN.a / 360) * 360;           // 가장 가까운 똑바른 자리
