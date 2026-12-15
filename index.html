@@ -143,6 +143,8 @@
   #askEx { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
   #askEx button { all: unset; cursor: pointer; font: 400 12px/1 var(--font); padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); }
   #askEx button:hover { background: rgba(255, 255, 255, 0.6); }
+  #askEx button.dice { padding: 0; background: none; border-radius: 0; line-height: 0; transition: transform .08s; }   /* 주사위: 상자 없이 그림만 */
+  #askEx button.dice:hover { background: none; transform: rotate(-12deg); }
   #askRow { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
   #askRow .sp { flex: 1; }
   #askRow button, #askFin button { all: unset; cursor: pointer; font: 400 13px/1 var(--font); }
@@ -3297,8 +3299,10 @@ function askStart() {
   stopBtn.hidden = true; novel.hidden = true; WX.at = 0; WX.phase = "wait";
   askEl.hidden = false; askEl.classList.remove("fin"); askShow();
 }
-const NICKS = {"브라이언": "Brian", "민지": "Minji", "서연": "Seoyeon", "에밀리": "Emily", "토마스": "Thomas", "하루토": "Haruto", "루시아": "Lucia", "다니엘": "Daniel", "지호": "Jiho", "소피": "Sophie", "마테오": "Mateo", "안나": "Anna", "올리버": "Oliver", "유나": "Yuna", "레오": "Leo", "클레멘타인": "Clementine", "이그나시오": "Ignacio", "오필리아": "Ophelia", "바르톨로메오": "Bartolomeo", "아델라이드": "Adelaide", "페넬로페": "Penelope", "카시미르": "Casimir", "로잘린드": "Rosalind", "테오도라": "Theodora", "에제키엘": "Ezekiel", "엘라드리엘": "Eladriel", "카르바노스": "Karvanos", "세릴리안": "Serilian", "모르가니아": "Morgania", "아스트라엘": "Astrael", "벨리안도르": "Veliandor", "이리스벨": "Irisbel", "자르카스": "Zarkas", "루미에나": "Lumiena", "오르페온": "Orpheon", "키리엘 반 도른": "Kyriel van Dorn", "아마란타 루스": "Amaranta Ruse", "엘로딘 서스크": "Elodin Thusk", "녹스베른": "Noxvern", "퀴리넬라": "Quirinella", "살라만드리아": "Salamandria", "토르빌드": "Torvild", "이세벨린": "Isebelin", "마르지판": "Marzipan", "페리윙클": "Periwinkle"};   // 주사위 닉네임: 흔한 이름부터 판타지 이름까지 (영어 이름은 영어 소설에 씀)
+const NICKS = {"브라이언": "Brian", "에밀리": "Emily", "토마스": "Thomas", "하루토": "Haruto", "마테오": "Mateo", "소피": "Sophie", "올리버": "Oliver", "루시아": "Lucia", "아이게림": "Aigerim", "니루팜": "Nirupam", "응우옌 린": "Nguyen Linh", "올루세운": "Oluseun", "이네스": "Inês", "비에른": "Bjørn", "파티마": "Fatima", "즈데넥": "Zdeněk", "말리아": "Malia", "라파엘라": "Rafaela", "타카시": "Takashi", "슈밍": "Xiuming", "김순자": "Kim Sunja", "박영수": "Park Youngsoo", "이하늘": "Lee Haneul", "최말순": "Choi Malsun", "정다운": "Jeong Daun", "한별": "Han Byeol", "오미자": "Oh Mija", "송아름": "Song Areum", "윤봄": "Yoon Bom", "강철수": "Kang Cheolsu", "뭉치": "Mungchi", "콩떡": "Kongtteok", "말랑이": "Mallangi", "보리": "Bori", "두부": "Dubu", "몽글이": "Monggeuli", "쪼꼬": "Jjokko", "푸딩": "Pudding", "젤리빈": "Jellybean", "솜사탕": "Cotton Candy", "냉장고 속 오이": "Cucumber in the Fridge", "어제 산 우산": "Yesterday's Umbrella", "월요일 아침": "Monday Morning", "세 번째 양말": "The Third Sock", "고장난 엘리베이터": "Broken Elevator", "김치찌개 2인분": "Kimchi Stew for Two", "미지근한 물": "Lukewarm Water", "주차금지": "No Parking", "반쯤 먹은 붕어빵": "Half-Eaten Fish Bun", "와이파이 비번": "Wi-Fi Password", "셜록": "Sherlock", "앤 셜리": "Anne Shirley", "개츠비": "Gatsby", "아멜리": "Amélie", "홀든": "Holden", "도로시": "Dorothy", "엘리자베스 베넷": "Elizabeth Bennet", "돈키호테": "Don Quixote", "마틸다": "Matilda", "포레스트 검프": "Forrest Gump", "조 마치": "Jo March", "앨리스": "Alice", "어린 왕자": "The Little Prince", "오필리아": "Ophelia", "레옹": "Léon", "동백": "Dongbaek", "덕선": "Deokseon", "구씨": "Mr. Gu", "오대수": "Oh Dae-su", "길복순": "Gil Boksun"};   // 주사위 닉네임: 다국적 / 한국어 / 귀여운 / 황당한 / 영화·소설·드라마 캐릭터 이름 (영어 철자는 영어 소설에 씀)
 const NICK_K = Object.keys(NICKS);
+const PIPS = { 1: [[20, 20]], 2: [[13, 13], [27, 27]], 3: [[12, 12], [20, 20], [28, 28]], 4: [[13, 13], [27, 13], [13, 27], [27, 27]], 5: [[12, 12], [28, 12], [20, 20], [12, 28], [28, 28]], 6: [[13, 12], [27, 12], [13, 20], [27, 20], [13, 28], [27, 28]] };
+function diePips(b, n) { b.querySelector(".pips").innerHTML = PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8"/>`).join(""); }
 const randNick = () => NICK_K[Math.random() * NICK_K.length | 0];
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
@@ -3310,9 +3314,9 @@ function askShow() {
   inp.inputMode = q.num ? "numeric" : "text";
   const ex = el("askEx"); ex.textContent = "";
   q.ex.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { inp.value = t; inp.focus(); }; ex.appendChild(b); });
-  if (q.dice) { const b = document.createElement("button"); b.type = "button"; b.textContent = "주사위 굴리기"; b.className = "dice";   // 게임처럼 굴려서 닉네임 고르기
+  if (q.dice) { const b = document.createElement("button"); b.type = "button"; b.className = "dice"; b.setAttribute("aria-label", "주사위 굴리기"); b.title = "주사위 굴리기"; b.innerHTML = "<svg viewBox=\"0 0 40 40\" width=\"42\" height=\"42\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"30\" height=\"30\" rx=\"8\" fill=\"#fff\" stroke=\"#000\" stroke-width=\"1.6\"/><g class=\"pips\" fill=\"#000\"></g></svg>"; diePips(b, 5);   // 게임처럼 굴려서 닉네임 고르기
     b.onclick = () => { if (b.disabled) return; b.disabled = true; let n = 0, stop = false; const at = ASK.i; inp.addEventListener("input", () => { stop = true; }, { once: true });   // 직접 치거나 다음 질문으로 가면 멈춤
-      const roll = () => { if (stop || ASK.i !== at) { b.disabled = false; return; } inp.value = randNick(); if (++n < 12) setTimeout(roll, 40 + n * 12); else { b.disabled = false; inp.focus(); } }; roll(); };
+      const roll = () => { if (stop || ASK.i !== at) { b.disabled = false; return; } inp.value = randNick(); diePips(b, 1 + Math.random() * 6 | 0); b.style.transform = "rotate(" + (n * 47 % 360) + "deg)"; if (++n < 8) setTimeout(roll, 20 + n * 6); else { b.disabled = false; b.style.transform = ""; inp.focus(); } }; roll(); };
     ex.appendChild(b); }
   el("askNo").hidden = !q.mem; el("askNo").textContent = q.noLabel || "잘 모르겠어요";
   el("askBack").hidden = ASK.i === 0; el("askMsg").textContent = "";
