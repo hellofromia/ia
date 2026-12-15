@@ -45,11 +45,11 @@
     padding: 8vh 3.2vw 0 max(16px, env(safe-area-inset-left, 0px));
     box-sizing: border-box;
   }
-  #nvBody span.pop { display: inline-block; animation: nvPop .42s cubic-bezier(.3,1.6,.5,1) forwards; background: #fff; border-radius: 6px; }
+  #nvBody span.pop { display: inline-block; animation: nvPop .42s cubic-bezier(.3,1.6,.5,1) forwards; background: #fff; border-radius: 0; }
   @keyframes nvPop { 0% { transform: scale(1); } 35% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(0.15); opacity: 0; } }
   .nvBurst { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; pointer-events: none; z-index: 5; transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .45s ease-out; }
   @media (prefers-reduced-motion: reduce) { #nvBody span.pop { animation-duration: .01s; } .nvBurst { display: none; } }
-  #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); margin-bottom: -40px; border-radius: 15px; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
+  #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); margin-bottom: -40px; border-radius: 0; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
   #novel article {
     flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 30px 26px 90px;
     height: auto; max-height: calc(92vh + 40px); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
@@ -108,7 +108,7 @@
   #novel.gal #nvAgain, #novel.gal #nvGal { display: none; }
   /* 질문 하나씩 */
   #ask { position: fixed; left: max(16px, 3.4vw); top: 7vh; z-index: 40; width: min(430px, calc(100vw - 32px)); max-height: 86vh; overflow-y: auto;
-    background: #6C9DFF; color: #000; border-radius: 15px; padding: 22px 22px 20px; box-sizing: border-box; font-family: var(--font); }
+    background: #6C9DFF; color: #000; border-radius: 0; padding: 22px 22px 20px; box-sizing: border-box; font-family: var(--font); }
   #askTop { display: flex; align-items: center; gap: 12px; font: 400 12px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; }
   #askTrack { display: none; }
   #askBar { height: 100%; width: 0; background: #000; transition: width .4s ease; }
@@ -161,7 +161,7 @@
   #gallery.world #galHint { display: block; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); white-space: nowrap; margin: 0; font: 400 12px/1.4 var(--font); opacity: 0.7; pointer-events: none; }
   #gallery.world #galGrid { display: none; }
   #galGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
-  .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 18px;
+  .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 0;
     background: linear-gradient(160deg, #56606e, #2b3038); color: #fff; transition: transform .2s; }
   .gcard:hover { transform: translateY(-3px); }
   .gcard:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
@@ -211,7 +211,7 @@
   .fw.pop { pointer-events: none; transition: transform .28s ease-out, opacity .28s ease-out; opacity: 0; }
   .burst { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #000; pointer-events: none; transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .45s ease-out; }
   #about { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(188, 248, 85, 0.85); padding: 16px; }
-  #aboutCard { max-width: 760px; background: #6C9DFF; color: #000; border-radius: 18px; padding: 34px 32px 26px; font: 400 clamp(13px, 1.15vw, 18px)/1.6 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; max-height: 86vh; overflow-y: auto; }
+  #aboutCard { max-width: 760px; background: #6C9DFF; color: #000; border-radius: 0; padding: 34px 32px 26px; font: 400 clamp(13px, 1.15vw, 18px)/1.6 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; max-height: 86vh; overflow-y: auto; }
   #aboutText p { margin: 0 0 1.2em; }
   #aboutClose { all: unset; cursor: pointer; border: 1.5px solid #000; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; }
   #aboutClose:focus-visible, #introAbout:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
@@ -1990,7 +1990,7 @@ function drawUI(ptr, dt) {
     const s = toScreen(ptr.x, ptr.y);
     const bx = Math.max(12, Math.min(CW - bw - 12, s[0] - bw / 2));
     let by = s[1] - 13 - 22 - bh; if (by < 12) by = Math.min(CH - bh - 12, s[1] + 13 + 22);
-    ctx.fillStyle = "#fff"; rr(bx, by, bw, bh, 10); ctx.fill();   // 흰 상자, 모서리 10
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx, by, bw, bh);   // 흰 상자, 모서리 각지게
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000";
     l1.forEach((l, k) => ctx.fillText(l, bx + bw / 2, by + PY + 9 + k * LH));
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -3229,24 +3229,28 @@ function musicSet(on) {
   if (!on && MSPIN.on) { MSPIN.v = Math.max(MSPIN.v, 260); MSPIN.noHover = true; }   // 끈 직후엔 마우스가 올라가 있어도 돌지 않음   // 끌 때 빠르게 튕기는 느낌
   MSPIN.on = on; musicKick();
 }
+// 폰에서는 유튜브가 앱이나 새 탭으로 넘어가면서 창 연결이 끊기는 경우가 많아, 버튼 상태를 창과 따로 기억함
+// (돌아왔을 때 페이지가 새로 열려도 On 그대로)
+const musicMem = v => { try { if (v === undefined) return sessionStorage.getItem("aml-music") === "1"; sessionStorage.setItem("aml-music", v ? "1" : "0"); } catch (e) { return false; } };
 function musicOn() {
   const id = "oSSJZtxYuao";
   musicWin = window.open(`https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&rel=0`, "ia-music");
-  if (!musicWin) return;                       // 팝업 차단 시 아무것도 안 함
-  musicSet(true);
+  if (!musicWin && !PHONE_BG) return;          // 컴퓨터에서 팝업이 막히면 아무것도 안 함
+  musicSet(true); musicMem(true);
   try { window.focus(); } catch (e) {}          // 브라우저가 허용하면 작품 화면으로 돌아옴
   clearInterval(musicTimer);
-  musicTimer = setInterval(() => { if (!musicWin || musicWin.closed) { clearInterval(musicTimer); musicWin = null; musicSet(false); } }, 800);
+  if (!PHONE_BG) musicTimer = setInterval(() => { if (!musicWin || musicWin.closed) { clearInterval(musicTimer); musicWin = null; musicSet(false); musicMem(false); } }, 800);   // 컴퓨터: 유튜브 탭을 직접 닫으면 Off
 }
 function musicOff() {
   clearInterval(musicTimer);
   try { if (musicWin && !musicWin.closed) musicWin.close(); } catch (e) {}
-  musicWin = null; musicSet(false);
+  musicWin = null; musicSet(false); musicMem(false);
 }
 { const mb = document.getElementById("galMusic");
-  mb.addEventListener("click", () => { (musicWin && !musicWin.closed) ? musicOff() : musicOn(); });
+  mb.addEventListener("click", () => { MSPIN.on ? musicOff() : musicOn(); });
   mb.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { MSPIN.hover = true; musicKick(); } });
-  mb.addEventListener("pointerleave", () => { MSPIN.hover = false; MSPIN.noHover = false; musicKick(); }); }
+  mb.addEventListener("pointerleave", () => { MSPIN.hover = false; MSPIN.noHover = false; musicKick(); });
+  if (musicMem()) musicSet(true); }   // 새로 열린 페이지에서도 켜 둔 상태 이어감
 async function openGallery() {
   galEl.hidden = false; galGrid.textContent = "";
   const list = (await Store.list()).filter(r => r && r.layout && r.answers);
