@@ -187,7 +187,14 @@
   #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: auto; bottom: 5vh; margin: 0; pointer-events: none; justify-content: flex-end; }   /* Close: 오른쪽 아래 */
   #gallery.world #galHead button { pointer-events: auto; }
   @media (hover: none) { #gallery.world #galHint { display: none !important; } }
-  #gallery.world #galHint { display: block; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); white-space: nowrap; margin: 0; font: 400 12px/1.4 var(--font); opacity: 0.7; pointer-events: none; }
+  #gallery.world #galHint { display: flex; align-items: flex-end; gap: 14px; position: absolute; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; opacity: 0.85; pointer-events: none; --kk: 17px; }
+  /* 키 모양 안내: W A S D / 위·아래 / 왼·오른. 아래 끝은 예전 자리 그대로, 위로 두 배 */
+  #galHint .kg { display: grid; grid-auto-rows: var(--kk); }
+  #galHint .wasd { grid-template-columns: repeat(3, var(--kk)); } #galHint .wasd .kw { grid-column: 2; grid-row: 1; } #galHint .wasd .k:not(.kw) { grid-row: 2; }
+  #galHint .ud { grid-template-columns: var(--kk); } #galHint .lr { grid-template-columns: repeat(2, var(--kk)); }
+  #galHint .k { display: flex; align-items: center; justify-content: center; font: 400 11px/1 "OCRA", "OCR A Std", monospace; font-style: normal; color: #000;
+    border: 1.2px solid #000; margin: 0 -1.2px -1.2px 0; box-sizing: border-box; }
+  #galHint .k svg { width: 9px; height: 9px; fill: #000; }
   #gallery.world #galGrid { display: none; }
   #galGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
   .gcard { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 14px; border-radius: 0;
@@ -241,17 +248,17 @@
   #msg {
     position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; letter-spacing: 0.08em;
     text-align: center; color: var(--msg);
-    font: 400 14px/1.6 "OCRA", "OCR A Std", var(--font); padding: 0 24px; pointer-events: none;
+    font: 400 16px/1.6 "OCRA", "OCR A Std", var(--font); padding: 0 24px; pointer-events: none;
   }
   /* 온보딩 10번째 질문을 지나면 오른쪽 위에 */
-  #almost { position: fixed; top: 7vh; right: max(16px, 3.4vw); z-index: 40; margin: 0; pointer-events: none; color: #000;
+  #almost { position: fixed; top: 7vh; left: max(16px, 3.4vw); z-index: 40; margin: 0; pointer-events: none; color: #000;
     font: 400 22px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; white-space: pre; }
   #almost i { font-style: normal; animation: almostDot 1.5s steps(1) infinite; }   /* . .. ... 차례로 */
   #almost i:nth-child(2) { animation-name: almostDot2; } #almost i:nth-child(3) { animation-name: almostDot3; }
   @keyframes almostDot { 0% { visibility: visible; } }
   @keyframes almostDot2 { 0% { visibility: hidden; } 33.3% { visibility: visible; } }
   @keyframes almostDot3 { 0% { visibility: hidden; } 66.6% { visibility: visible; } }
-  @media (max-width: 700px) { #almost { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font-size: 16px; } }
+  @media (max-width: 700px) { #almost { left: 10px; font-size: 16px; } }
   /* 시작 화면: 카메라를 켜기 전 */
   #intro { position: fixed; inset: 0; z-index: 50; background: var(--ij-bg-ko, #BCF855); display: flex; align-items: center; justify-content: center; transition: opacity .7s ease; }
   #intro.out { opacity: 0; pointer-events: none; }
@@ -341,7 +348,7 @@
 <video id="cam" playsinline muted></video>
 <canvas id="gl"></canvas>
 <canvas id="ui"></canvas>
-<p id="msg">Loading</p>
+<p id="msg">LOADING</p>
 <button id="stop" type="button" aria-label="About My Life"><svg viewBox="0 0 129 100" aria-hidden="true"><defs><linearGradient id="blobg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9E7FFF"/><stop offset="0.21" stop-color="#FF5087"/><stop offset="0.45" stop-color="#FF7C51"/><stop offset="0.82" stop-color="#FF5C5E"/><stop offset="1" stop-color="#7440FF"/></linearGradient></defs><path id="bShape0" fill="#FF5C5E"/><path id="bShape1" fill="url(#blobg)" opacity="0"/></svg><span>About
 my Life</span></button>
 <button id="bgBtn" type="button" aria-pressed="false">Background: camera</button>
@@ -387,7 +394,7 @@ my Life</span></button>
   <button id="galMusic" type="button" aria-pressed="false"><span>Music
 Off</span></button>
   <p id="galName" aria-live="polite"></p>
-  <p id="galHint">WASD 이동 · ↑↓ 높이 · ←→ 방향</p>
+  <div id="galHint" aria-label="WASD 이동, 위아래 화살표 높이, 양옆 화살표 방향"><span class="kg wasd"><i class="k kw">W</i><i class="k">A</i><i class="k">S</i><i class="k">D</i></span><span class="kg ud"><i class="k"><svg viewBox="0 0 12 12"><polygon points="6,2 10,9 2,9"/></svg></i><i class="k"><svg viewBox="0 0 12 12"><polygon points="2,3 10,3 6,10"/></svg></i></span><span class="kg lr"><i class="k"><svg viewBox="0 0 12 12"><polygon points="9,2 9,10 2,6"/></svg></i><i class="k"><svg viewBox="0 0 12 12"><polygon points="3,2 3,10 10,6"/></svg></i></span></div>
   <p id="galEmpty" hidden>아직 아무도 젤리가 되지 않았어요.</p>
   <div id="galGrid"></div>
 </div>
@@ -2096,7 +2103,7 @@ else if (DEMO) {
     video.srcObject = stream;
     await video.play();
     va = video.videoWidth / video.videoHeight; allocMask();
-    msg.textContent = "Loading";
+    msg.textContent = "LOADING";
   } catch (e) {
     msg.textContent = "카메라를 쓸 수 없어요. 브라우저의 카메라 권한을 허용한 뒤 새로고침해 주세요.";
     throw e;
@@ -3338,11 +3345,13 @@ const EN_LAST = ["Smith", "Johnson", "Miller", "Davis", "Wilson", "Anderson", "T
 const nickList = () => document.body.classList.contains("lang-en") ? EN_FIRST : NICK_K;   // eng: 영미권 이름만
 const randNick = () => { if (!document.body.classList.contains("lang-en")) return NICK_K[Math.random() * NICK_K.length | 0];
   const f = EN_FIRST[Math.random() * EN_FIRST.length | 0]; return Math.random() < 0.55 ? f + " " + EN_LAST[Math.random() * EN_LAST.length | 0] : f; };
+function placeAlmost() { const a = document.getElementById("almost"); if (a.hidden) return; const r = askEl.getBoundingClientRect(); a.style.top = Math.round(r.bottom + 22) + "px"; }
+addEventListener("resize", placeAlmost);
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
   const pos = QA.indexOf(ASK.i);
   el("askNum").textContent = String(pos + 1).padStart(2, "0") + " / " + QA.length;
-  el("almost").hidden = pos < 10;   // 10번째 질문을 지나면 Almost Done...
+  el("almost").hidden = pos < 10; placeAlmost();   // 10번째 질문을 지나면 Almost Done... (질문 카드 바로 아래)
   el("askBar").style.width = (pos / QA.length * 100) + "%";
   el("askQ").textContent = q.q; el("askSub").textContent = q.sub || ""; el("askSub").hidden = !q.sub;
   const inp = el("askIn"); inp.value = typeof ASK.ans[q.k] === "string" ? ASK.ans[q.k] : ""; inp.placeholder = q.ph || (q.ex[0] ? "예: " + q.ex[0] : "");
