@@ -1906,6 +1906,10 @@ function intro() {
     el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") byKey = true; });
   });
 }
+// eng / kor: 첫 화면에서 바로 누를 수 있게 (아래 코드는 Yes를 누른 뒤에야 실행되므로 여기서 먼저 받음)
+document.getElementById("nvKind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; window.__NVL = b.dataset.l;
+  document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x === b)); try { localStorage.setItem("aml-lang", b.dataset.l); } catch (err) {} });
+try { const l = localStorage.getItem("aml-lang"); if (l === "en" || l === "ko") { window.__NVL = l; document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x.dataset.l === l)); } } catch (err) {}
 await intro();
 
 if (GAL_ONLY) { msg.hidden = true; }
@@ -2892,7 +2896,7 @@ const NO_E = { age: "I don't bother counting my age.", home: "Where I grew up is
   companion: "I live alone.", days: "My days just drift by these days.", friend: "I don't see many people these days.",
   keep: "I haven't found the sentence that made me yet.", annoy: "Nothing really bothers me these days.", place: "These days I rarely leave the house.",
   recent1: "The past month went by without much happening.", recent2: "Nothing else special happened.", today: "What I did before coming here today is already blurry." };
-let NV_LANG = "ko";
+let NV_LANG = window.__NVL || "ko"; document.getElementById("novel").classList.toggle("en", NV_LANG === "en");   // 첫 화면에서 고른 말
 // 답 번역 (eng): 한 번 번역한 답은 이 브라우저에 기억해 둠. Claude 안에서는 Claude가, 밖(GitHub Pages)에서는 무료 번역기가 번역
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
 const hasKo = t => /[\uac00-\ud7a3]/.test(t);
