@@ -90,7 +90,8 @@
   #nvTabs button.on { background: #fff; color: #4684FF; }
   /* 정보 종류마다 한 문단. 문단 안에서 기억 하나하나가 형광펜처럼 칠해진 글상자 (줄이 바뀌면 줄마다 같은 그라데이션) */
   /* 기억 하나 = 젤리 상자 하나. 여러 줄에 걸치면 줄들이 이어진 한 덩어리가 되고, 그라데이션도 덩어리 전체에 한 번 */
-  #nvBody p { position: relative; isolation: isolate; margin: 0 0 34px; word-break: keep-all; line-height: 1.95; padding: 0; }
+  #nvBody p { position: relative; isolation: isolate; margin: 0; word-break: keep-all; line-height: 1.95; padding: 0; }
+  #nvBody p + p { text-indent: 2em; }   /* 문단은 빈 줄 없이 들여쓰기로 넘김 (첫 문단은 들여쓰지 않음) */
   #nvBody p > svg.jb { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; }
   /* 기억이 사라져 비게 된 자리: 두 문단 사이에 들어오는 비정형 도형 */
   #nvBody .gap { position: relative; width: 100%; margin: 0 0 30px; }
@@ -233,7 +234,7 @@
     #novel article { padding: 22px 18px calc(70px + env(safe-area-inset-bottom, 0px)); max-height: calc(66vh + 30px); }
     #novel.gal { padding-top: 0; }
     #novel h1 { font-size: 30px; margin: 0 0 22px; padding-right: 108px; }
-    #nvBody p { margin-bottom: 24px; line-height: 1.9; }
+    #nvBody p { margin-bottom: 0; line-height: 1.9; }
     #nvBar { flex-basis: 12px; }
     #stop { width: 74px; height: 74px; font-size: 10.5px; }
     #stop svg { width: 104px; height: 80px; }
@@ -3371,7 +3372,7 @@ function jellyShape3D(THREE, rec) {
   const sw = sw0 + el + er, sh = sh0 + eb, sm = new Uint8Array(sw * sh), lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
   for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[y * sw + x + el] = bit0(x, y);
   const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
-  if (bot) {   // 화면 아래로 잘린 하체: 정해진 형체 중 하나를 무작위로 (둥근 덩어리, 가는 줄기, 두 다리, 늘어진 물방울, 구멍 난 치마, 흘러내림, 아치)
+  if (bot) {   // 화면 아래로 잘린 하체: 섬(첫 화면)은 둥근 덩어리, 나머지는 위쪽 몸 모양을 이어받아 만듦
     const lr = rngOf("low" + (rec.id || rec.name)), r0 = lr(), kind = rec.island ? 0 : rec.lowKind != null ? rec.lowKind : r0 < 0.16 ? 0 : 1 + Math.floor(lr() * 6.999);
     const c = (bot[0] + bot[1]) / 2 + el, hw = (bot[1] - bot[0]) / 2, ph = lr() * 6.28, sway = (lr() - 0.5) * 0.7;
     const holes = Array.from({ length: 2 + Math.floor(lr() * 2) }, () => [(lr() - 0.5) * 1.3, 0.3 + lr() * 0.45, 0.13 + lr() * 0.1]);
@@ -3395,7 +3396,21 @@ function jellyShape3D(THREE, rec) {
           const ai = (u / 0.5) ** 2 + ((t - 1) / 0.62) ** 2; return ai > 1; }
       }
     };
-    for (let k = 1; k <= eb; k++) { const t = k / (eb + 1); for (let x = 0; x < sw; x++) if (fill(t, (x - c) / hw)) sm[(sh0 - 1 + k) * sw + x] = 1; }
+    if (rec.island || rec.lowKind === 0) { for (let k = 1; k <= eb; k++) { const t = k / (eb + 1); for (let x = 0; x < sw; x++) if (fill(t, (x - c) / hw)) sm[(sh0 - 1 + k) * sw + x] = 1; } }
+    else {   // 하체는 위쪽(기억을 뗀 몸)의 모양을 거울처럼 이어받아 상상: 같은 구멍과 굴곡이 아래로 조금씩 휘며 이어지고, 끝은 둥글게 닫힘
+      const reach = Math.max(1, Math.min(sh0 - 1, Math.round(eb * (0.8 + lr() * 0.5)))), squeeze = 0.15 + lr() * 0.3, bend = (lr() - 0.5) * 0.6, wf = 2 + lr() * 3, wa = 0.04 + lr() * 0.05, flip = lr() < 0.5 ? -1 : 1;   // 좌우를 뒤집어 이어받기도 함 (거울처럼 딱 맞아 보이지 않게)
+      const top = []; for (let x = 0; x < sw; x++) if (sm[(sh0 - 1) * sw + x]) top.push(x);
+      const lo = top.length ? top[0] : c - hw, hi = top.length ? top[top.length - 1] : c + hw, mid = (lo + hi) / 2, half = Math.max(2, (hi - lo) / 2);
+      for (let k = 1; k <= eb; k++) {
+        const t = k / (eb + 1), sy = Math.max(0, sh0 - 1 - Math.round(t * reach)), sc = 1 - squeeze * t * t, off = (bend * t * t + wa * Math.sin(t * wf * 3.1 + ph)) * half;
+        const env = half * (1.05 + 0.1 * t) * Math.sqrt(Math.max(0, 1 - Math.pow(t, 5)));   // 끝으로 갈수록 둥글게 닫힘
+        for (let x = 0; x < sw; x++) {
+          const d = x - mid - off; if (Math.abs(d) > env) continue;
+          const xs = Math.round(mid + flip * d / sc); if (xs < 0 || xs >= sw) continue;
+          if (sm[sy * sw + xs]) sm[(sh0 - 1 + k) * sw + x] = 1;
+        }
+      }
+    }
   }
   if (lef) for (let k = 1; k <= el; k++) cap(k, el + 1, lef[0], lef[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el - k] = 1; });
   if (rig) for (let k = 1; k <= er; k++) cap(k, er + 1, rig[0], rig[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el + sw0 - 1 + k] = 1; });
@@ -3477,6 +3492,14 @@ function jellyShape3D(THREE, rec) {
     else if (q.length === 3) { IF.push(fi[q[0]], fi[q[1]], fi[q[2]]); IB.push(bi[q[0]], bi[q[2]], bi[q[1]]); }
   }
   const IX = IF.concat(IB);
+  { // 테두리(앞뒤가 만나는 선)를 매끈하게: 격자 계단이 금 간 것처럼 보이지 않도록 윤곽선을 따라 여러 번 다듬음
+    const isRim = new Uint8Array(PS.length / 3); for (let i = 0; i < n; i++) if (fi[i] >= 0 && fi[i] === bi[i]) isRim[fi[i]] = 1;
+    const nb = new Map(), link = (a, b) => { if (!isRim[a] || !isRim[b]) return; (nb.get(a) || nb.set(a, new Set()).get(a)).add(b); (nb.get(b) || nb.set(b, new Set()).get(b)).add(a); };
+    for (let t = 0; t < IF.length; t += 3) { const a = IF[t], b = IF[t + 1], c = IF[t + 2]; link(a, b); link(b, c); link(c, a); }
+    for (let it = 0; it < 6; it++) { const nx = new Map();
+      nb.forEach((set, v) => { if (set.size < 2) return; let sx = 0, sy = 0; set.forEach(u => { sx += PS[u * 3]; sy += PS[u * 3 + 1]; }); nx.set(v, [PS[v * 3] * 0.5 + sx / set.size * 0.5, PS[v * 3 + 1] * 0.5 + sy / set.size * 0.5]); });
+      nx.forEach(([x, y], v) => { PS[v * 3] = x; PS[v * 3 + 1] = y; }); }
+  }
   geo.dispose();
   const body = new THREE.BufferGeometry();
   body.setAttribute("position", new THREE.Float32BufferAttribute(PS, 3)); body.setAttribute("color", new THREE.Float32BufferAttribute(CS, 3)); body.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2));
@@ -3549,7 +3572,7 @@ function startWorld(THREE, list) {
   [[0xffffff, [0, 30, 0], [40, 14], [-Math.PI / 2, 0, 0]], [0xbcf855, [-35, 6, 10], [16, 30], [0, Math.PI / 2, 0]], [0xffb0e3, [35, 4, -10], [16, 24], [0, -Math.PI / 2, 0]], [0xffffff, [0, 8, 40], [30, 8], [0, Math.PI, 0]]]
     .forEach(([c, p, s, r]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s[0], s[1]), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(...p); m.rotation.set(...r); envScene.add(m); });
   const pm = new THREE.PMREMGenerator(ren), envTex = pm.fromScene(envScene, 0.04).texture; scene.environment = envTex; pm.dispose();
-  const cam = new THREE.PerspectiveCamera(58, W() / H(), 0.05, 300); cam.position.set(0, 1.4, 15);
+  const cam = new THREE.PerspectiveCamera(58, W() / H(), 0.15, 300); cam.position.set(0, 1.4, 15);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x7fa83a, 0.45));
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(8, 18, 10); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 80 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
@@ -3559,8 +3582,8 @@ function startWorld(THREE, list) {
   // 바닥: 젤리가 녹아 고인 물. 잔물결이 천천히 흐르고, 위에 떠 있는 젤리가 거꾸로 비침
   const { wN, water } = makeWater(THREE);
   water.position.y = FLOOR; water.renderOrder = 1; scene.add(water);
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ color: 0x3d5a10, opacity: 0.2 }));
-  shade.rotation.x = -Math.PI / 2; shade.position.y = FLOOR + 0.002; shade.receiveShadow = true; shade.renderOrder = 2; scene.add(shade);
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ color: 0x3d5a10, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));   // 물과 같은 높이라 겹쳐서 생기던 톱니 모양 금 없앰
+  shade.rotation.x = -Math.PI / 2; shade.position.y = FLOOR + 0.02; shade.receiveShadow = true; shade.renderOrder = 2; scene.add(shade);
   const mir = new THREE.Group(); mir.scale.y = -1; mir.position.y = 2 * FLOOR; scene.add(mir);   // 물에 비친 젤리
   // 젤리: 크기·단단함·무늬·위치(x·y·z)가 모두 다름
   const R = Math.max(16, Math.sqrt(list.length) * 7), jel = [];
