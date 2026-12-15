@@ -950,8 +950,23 @@ function trackHeads(now) {
   // 젤리 하나만 쓰므로 마스크로 사람을 따로 세지 않음
   trackFaces(faces.concat(extra), now);
 }
+function followFace(P, f, now, snap) {
+  const a = snap || !P.head.seen ? 1 : 0.35, h = P.head;
+  h.x += (f.x - h.x) * a; h.y += (f.y - h.y) * a; h.r += (f.r - h.r) * a; h.seen = true; P.lastSeen = now; if (!("top" in f)) P.faceT = now;
+  if (f.sh) { P.sh = f.sh; P.hip = f.hip || null; P.bodyT = now; }
+}
 function trackFaces(faces, now) {
   if (!persons.length) newPerson();
+  // 지금 화면 앞에 있는 사람을 따라감: 가장 크게 보이는 얼굴이 따로 0.6초 넘게 있거나, 따라가던 얼굴이 0.6초 넘게 안 보이면 그 사람으로 바꿈
+  // (노트북을 다른 사람에게 건네거나 내가 화면 밖으로 나가도 눈코입이 지금 사람으로 다시 잡힘)
+  if (persons.length === 1 && faces.length) {
+    const P = persons[0], big = faces.reduce((m, f) => f.r > m.r ? f : m, faces[0]);
+    let near = null, nd = 1e9; faces.forEach(f => { const d = Math.hypot(P.head.x - f.x, P.head.y - f.y); if (d < nd) { nd = d; near = f; } });
+    const ok = P.head.seen && nd < 0.3 * va && near.r > big.r * 0.7;   // 따라가던 얼굴이 아직 있고 충분히 앞에 있음
+    if (ok || !P.head.seen) { followFace(P, ok ? near : big, now, false); P.swT = 0; }
+    else { if (!P.swT) P.swT = now; if (now - P.swT > 600) { followFace(P, big, now, true); P.swT = 0; } }
+    return;
+  }
   const pairs = [];
   persons.forEach((P, i) => faces.forEach((f, j) => pairs.push([Math.hypot(P.head.x - f.x, P.head.y - f.y), i, j])));
   pairs.sort((a, b) => a[0] - b[0]);
@@ -3315,7 +3330,11 @@ const NICKS = {"브라이언": "Brian", "에밀리": "Emily", "토마스": "Thom
 const NICK_K = Object.keys(NICKS);
 const PIPS = { 1: [[20, 20]], 2: [[13, 13], [27, 27]], 3: [[12, 12], [20, 20], [28, 28]], 4: [[13, 13], [27, 13], [13, 27], [27, 27]], 5: [[12, 12], [28, 12], [20, 20], [12, 28], [28, 28]], 6: [[13, 12], [27, 12], [13, 20], [27, 20], [13, 28], [27, 28]] };
 function diePips(b, n) { b.querySelector(".pips").innerHTML = PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8"/>`).join(""); }
-const randNick = () => NICK_K[Math.random() * NICK_K.length | 0];
+const EN_FIRST = ["Brian", "Emily", "Jacob", "Megan", "Tyler", "Hannah", "Kevin", "Rachel", "Dylan", "Lauren", "Ethan", "Olivia", "Noah", "Grace", "Liam", "Chloe", "Ryan", "Abigail", "Nathan", "Sophie", "Owen", "Lucy", "Henry", "Margaret", "Walter", "Dorothy", "Frank", "Shirley", "Harold", "Betty", "Gary", "Linda", "Derek", "Brittany", "Chad", "Tiffany", "Theodore", "Eleanor", "Arthur", "Florence"];
+const EN_LAST = ["Smith", "Johnson", "Miller", "Davis", "Wilson", "Anderson", "Taylor", "Thompson", "Harris", "Clark", "Lewis", "Walker", "Hall", "Young", "King", "Wright", "Baker", "Carter", "Mitchell", "Turner", "Parker", "Collins", "Edwards", "Morris", "Cooper", "Bennett", "Hughes", "Foster", "Holloway", "Whitaker"];
+const nickList = () => document.body.classList.contains("lang-en") ? EN_FIRST : NICK_K;   // eng: 영미권 이름만
+const randNick = () => { if (!document.body.classList.contains("lang-en")) return NICK_K[Math.random() * NICK_K.length | 0];
+  const f = EN_FIRST[Math.random() * EN_FIRST.length | 0]; return Math.random() < 0.55 ? f + " " + EN_LAST[Math.random() * EN_LAST.length | 0] : f; };
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
   const pos = QA.indexOf(ASK.i);
@@ -3328,11 +3347,17 @@ function askShow() {
   const ex = el("askEx"); ex.textContent = "";
   q.ex.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { inp.value = t; inp.focus(); }; ex.appendChild(b); });
   if (q.dice) { const b = document.createElement("button"); b.type = "button"; b.className = "dice"; b.setAttribute("aria-label", "주사위 굴리기"); b.title = "주사위 굴리기"; b.innerHTML = "<svg viewBox=\"0 0 40 40\" width=\"42\" height=\"42\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"30\" height=\"30\" rx=\"8\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.6\"/><g class=\"pips\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.4\"></g></svg>"; diePips(b, 5); b._f = 5;   // 게임처럼 굴려서 닉네임 고르기
-    b.onclick = () => {   // 한 번 딸깍: 이름 하나 고르고, 주사위는 각도를 틀며 눈이 바뀜 (6은 없음)
-      let nm; do nm = randNick(); while (nm === inp.value && NICK_K.length > 1); inp.value = nm;
-      let f; do f = 1 + Math.random() * 5 | 0; while (f === b._f); b._f = f; diePips(b, f);
-      const r = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 18); b.style.setProperty("--die-r", r.toFixed(1) + "deg");
-      b.classList.remove("clk"); void b.offsetWidth; b.classList.add("clk"); inp.focus(); };
+    b.onclick = () => {   // 가볍게 휘릭: 네 번 바뀌며 조금씩 돌다가 비스듬히 멈춤 (6은 없음)
+      if (b.disabled) return; b.disabled = true; let n = 0, stop = false; const at = ASK.i, dir = Math.random() < 0.5 ? -1 : 1;
+      inp.addEventListener("input", () => { stop = true; }, { once: true });   // 직접 치거나 다음 질문으로 가면 멈춤
+      const step = () => {
+        if (stop || ASK.i !== at) { b.disabled = false; return; }
+        let nm; do nm = randNick(); while (nm === inp.value && nickList().length > 1); inp.value = nm;
+        let f; do f = 1 + Math.random() * 5 | 0; while (f === b._f); b._f = f; diePips(b, f);
+        const last = ++n >= 4, r = last ? dir * (10 + Math.random() * 18) : dir * n * 22 * (n % 2 ? 1 : 0.6);
+        b.style.setProperty("--die-r", r.toFixed(1) + "deg");
+        if (!last) setTimeout(step, 55 + n * 15); else { b.classList.remove("clk"); void b.offsetWidth; b.classList.add("clk"); b.disabled = false; inp.focus(); }
+      }; step(); };
     ex.appendChild(b); }
   el("askNo").hidden = !q.mem; el("askNo").textContent = q.noLabel || "잘 모르겠어요";
   el("askBack").hidden = ASK.i === 0; el("askMsg").textContent = "";
