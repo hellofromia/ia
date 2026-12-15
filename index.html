@@ -3372,7 +3372,7 @@ function jellyShape3D(THREE, rec) {
   const sw = sw0 + el + er, sh = sh0 + eb, sm = new Uint8Array(sw * sh), lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
   for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[y * sw + x + el] = bit0(x, y);
   const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
-  if (bot) {   // 화면 아래로 잘린 하체: 섬(첫 화면)은 둥근 덩어리, 나머지는 위쪽 몸 모양을 이어받아 만듦
+  if (bot) {   // 화면 아래로 잘린 하체: 정해진 형체 중 하나를 무작위로 (둥근 덩어리, 가는 줄기, 두 다리, 늘어진 물방울, 구멍 난 치마, 흘러내림, 아치)
     const lr = rngOf("low" + (rec.id || rec.name)), r0 = lr(), kind = rec.island ? 0 : rec.lowKind != null ? rec.lowKind : r0 < 0.16 ? 0 : 1 + Math.floor(lr() * 6.999);
     const c = (bot[0] + bot[1]) / 2 + el, hw = (bot[1] - bot[0]) / 2, ph = lr() * 6.28, sway = (lr() - 0.5) * 0.7;
     const holes = Array.from({ length: 2 + Math.floor(lr() * 2) }, () => [(lr() - 0.5) * 1.3, 0.3 + lr() * 0.45, 0.13 + lr() * 0.1]);
@@ -3396,21 +3396,7 @@ function jellyShape3D(THREE, rec) {
           const ai = (u / 0.5) ** 2 + ((t - 1) / 0.62) ** 2; return ai > 1; }
       }
     };
-    if (rec.island || rec.lowKind === 0) { for (let k = 1; k <= eb; k++) { const t = k / (eb + 1); for (let x = 0; x < sw; x++) if (fill(t, (x - c) / hw)) sm[(sh0 - 1 + k) * sw + x] = 1; } }
-    else {   // 하체는 위쪽(기억을 뗀 몸)의 모양을 거울처럼 이어받아 상상: 같은 구멍과 굴곡이 아래로 조금씩 휘며 이어지고, 끝은 둥글게 닫힘
-      const reach = Math.max(1, Math.min(sh0 - 1, Math.round(eb * (0.8 + lr() * 0.5)))), squeeze = 0.15 + lr() * 0.3, bend = (lr() - 0.5) * 0.6, wf = 2 + lr() * 3, wa = 0.04 + lr() * 0.05, flip = lr() < 0.5 ? -1 : 1;   // 좌우를 뒤집어 이어받기도 함 (거울처럼 딱 맞아 보이지 않게)
-      const top = []; for (let x = 0; x < sw; x++) if (sm[(sh0 - 1) * sw + x]) top.push(x);
-      const lo = top.length ? top[0] : c - hw, hi = top.length ? top[top.length - 1] : c + hw, mid = (lo + hi) / 2, half = Math.max(2, (hi - lo) / 2);
-      for (let k = 1; k <= eb; k++) {
-        const t = k / (eb + 1), sy = Math.max(0, sh0 - 1 - Math.round(t * reach)), sc = 1 - squeeze * t * t, off = (bend * t * t + wa * Math.sin(t * wf * 3.1 + ph)) * half;
-        const env = half * (1.05 + 0.1 * t) * Math.sqrt(Math.max(0, 1 - Math.pow(t, 5)));   // 끝으로 갈수록 둥글게 닫힘
-        for (let x = 0; x < sw; x++) {
-          const d = x - mid - off; if (Math.abs(d) > env) continue;
-          const xs = Math.round(mid + flip * d / sc); if (xs < 0 || xs >= sw) continue;
-          if (sm[sy * sw + xs]) sm[(sh0 - 1 + k) * sw + x] = 1;
-        }
-      }
-    }
+    for (let k = 1; k <= eb; k++) { const t = k / (eb + 1); for (let x = 0; x < sw; x++) if (fill(t, (x - c) / hw)) sm[(sh0 - 1 + k) * sw + x] = 1; }
   }
   if (lef) for (let k = 1; k <= el; k++) cap(k, el + 1, lef[0], lef[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el - k] = 1; });
   if (rig) for (let k = 1; k <= er; k++) cap(k, er + 1, rig[0], rig[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el + sw0 - 1 + k] = 1; });
@@ -3592,19 +3578,19 @@ function startWorld(THREE, list) {
   const addRipple = (x, z) => { const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
     r.rotation.x = -Math.PI / 2; r.position.set(x, FLOOR + 0.02, z); r.userData.age = 0; r.renderOrder = 3; scene.add(r); ripples.push(r); };
   // 가장 작은 젤리 = 'mongswel' 크기의 0.7배. 이보다 작게 정해진 젤리는 모두 이 크기로 (지금까지 것도, 앞으로 것도)
-  const sizeOf = rec => { const rr = rngOf("p" + (rec.id || rec.name)); return [1.3, 2.2, 3.4, 5.5, 9][rr() * 5 | 0] * (0.9 + rr() * 0.2); };
+  const sizeOf = rec => { const rr = rngOf("p" + (rec.id || rec.name)); return [1.3, 2.2, 3.4, 4.6, 6][rr() * 5 | 0] * (0.9 + rr() * 0.2); };
   const ref = list.find(r => /mongswel/i.test((r.eng || "") + " " + (r.name || ""))), MIN_SIZE = (ref ? sizeOf(ref) : 2.2) * 0.7;   // 최소 = mongswel의 0.7배
   const placed = [];   // 놓인 젤리들 (반 이상 겹치지 않게)
   list.forEach(rec => {
     let J; try { J = rec.shape && rec.shape.b ? jellyShape3D(THREE, rec) : jelly3D(THREE, rec); } catch (e) { console.warn(e); return; }
     const { grp, C, alive, hd } = J, rnd = rngOf("p" + (rec.id || rec.name));
-    const size = Math.max(MIN_SIZE, [1.3, 2.2, 3.4, 5.5, 9][rnd() * 5 | 0] * (0.9 + rnd() * 0.2));   // 크기: mongswel부터 지금의 3배 가까이까지
-    let a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * R, py = FLOOR + size * (0.9 + rnd() * 0.4) + rnd() * 8;
+    const size = Math.max(MIN_SIZE, [1.3, 2.2, 3.4, 4.6, 6][rnd() * 5 | 0] * (0.9 + rnd() * 0.2));   // 크기: mongswel부터 지금의 3배 가까이까지
+    let a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * R, py = FLOOR + size * (1.7 + rnd() * 0.4) + rnd() * 4;
     let px = Math.cos(a) * d, pz = Math.sin(a) * d - 6;
     const fix = () => { if (Math.abs(px) < 3.5 + size * 0.8 && pz > -6 - size) pz -= 14 + size * 2; };   // 정면(내 젤리가 떠오르는 자리)은 비워 둠
     fix();
     const rad = size * 1.1, hit = () => placed.some(q => Math.hypot(q.x - px, q.y - py, q.z - pz) < 0.5 * (q.r + rad));   // 반지름 합의 절반보다 가까우면 반 이상 겹침
-    for (let t = 0; t < 40 && hit(); t++) { a = rnd() * Math.PI * 2; d = 2 + Math.sqrt(rnd()) * R * (1 + t * 0.04); py = FLOOR + size * (0.9 + rnd() * 0.4) + rnd() * 8; px = Math.cos(a) * d; pz = Math.sin(a) * d - 6; fix(); }
+    for (let t = 0; t < 40 && hit(); t++) { a = rnd() * Math.PI * 2; d = 2 + Math.sqrt(rnd()) * R * (1 + t * 0.04); py = FLOOR + size * (1.7 + rnd() * 0.4) + rnd() * 4; px = Math.cos(a) * d; pz = Math.sin(a) * d - 6; fix(); }
     placed.push({ x: px, y: py, z: pz, r: rad });
     grp.position.set(px, py, pz);
     grp.rotation.set((rnd() - 0.5) * 0.9, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.6); grp.scale.setScalar(size);
