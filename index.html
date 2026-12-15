@@ -139,9 +139,6 @@
   #galHead { display: flex; justify-content: flex-end; margin-bottom: 4vh; }
   #galHead h2 { margin: 0; font: 400 clamp(34px, 6vw, 96px)/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; }
   #galCount { font: 400 13px/1 "OCRA", "OCR A Std", monospace; padding-bottom: 8px; flex: 1; }
-  #galMusic { position: absolute; right: 3vw; bottom: 3vh; width: 200px; height: 113px; border: 0; border-radius: 10px; opacity: 0.55; z-index: 3; transition: opacity .3s; }
-  #galMusic:hover { opacity: 1; }
-  @media (max-width: 700px) { #galMusic { width: 150px; height: 85px; } }
   #galClose { all: unset; cursor: pointer; font: 400 13px/1 "OCRA", "OCR A Std", monospace; border: 1.5px solid #000; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,0.35); }
   #gallery.world #galEmpty { opacity: 0.7; }
   #galName { display: none; }
@@ -1720,6 +1717,7 @@ function introWater(cv) {
 }
 function intro() {
   document.getElementById("introAbout").onclick = () => { document.getElementById("about").hidden = false; };
+  document.getElementById("introGal").onclick = e => { e.preventDefault(); musicOn(); const href = e.currentTarget.href; setTimeout(() => { location.href = href; }, 60); };   // All Jellies: 음악 창을 먼저 열고 모아 보기로 이동
   document.getElementById("aboutClose").onclick = () => { document.getElementById("about").hidden = true; };
   if (GAL_ONLY) { document.getElementById("intro").remove(); return Promise.resolve(); }
   const el = document.getElementById("intro");
@@ -3190,17 +3188,14 @@ function loadThree() {
 }
 const nameAlive = (C, alive) => !!alive[C.PIECE_OF[C.nameId]];
 const G3 = { on: false, raf: 0, cleanup: null };
-// 모아 보기 배경음: Yoshiaki Ochi - Ear Dreamin' (유튜브 공식 플레이어로 반복 재생. 플레이어는 오른쪽 아래에 작게 보이게 둠)
-const GAL_YT = "oSSJZtxYuao";
-function galMusic() {
-  if (document.getElementById("galMusic")) return;
-  const f = document.createElement("iframe"); f.id = "galMusic"; f.title = "Yoshiaki Ochi - Ear Dreamin'";
-  f.src = `https://www.youtube-nocookie.com/embed/${GAL_YT}?autoplay=1&loop=1&playlist=${GAL_YT}&playsinline=1&rel=0&modestbranding=1`;
-  f.allow = "autoplay; encrypted-media"; f.referrerPolicy = "strict-origin-when-cross-origin";
-  galEl.appendChild(f);
+// 모아 보기 배경음: Yoshiaki Ochi - Ear Dreamin'. 사이트 안에 넣지 않고 따로 작은 창에서 반복 재생, 모아 보기를 닫으면 그 창도 닫음
+function musicOn() {   // 반드시 클릭 순간에 불러야 브라우저가 창을 막지 않음 (값은 함수 안에: 첫 화면에서 일찍 불려도 되게)
+  const id = "oSSJZtxYuao";
+  try { window.open(`https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}`, "amlMusic", "popup,width=420,height=260,left=40,top=40"); window.focus(); } catch (e) {}
 }
+function musicOff() { try { const w = window.open("", "amlMusic"); if (w) w.close(); } catch (e) {} }
 async function openGallery() {
-  galEl.hidden = false; galGrid.textContent = ""; galMusic();
+  galEl.hidden = false; galGrid.textContent = "";
   const list = (await Store.list()).filter(r => r && r.layout && r.answers);
   document.getElementById("galEmpty").hidden = !!list.length;
   let THREE = null; try { THREE = await loadThree(); } catch (e) { THREE = null; }
@@ -3609,10 +3604,10 @@ function openRecordNovel(rec) {
   galMode = true; novel.classList.add("gal"); novel.hidden = false;
   items = [it]; nvTabs.hidden = true; paint(it); generate(it);
 }
-document.getElementById("galClose").addEventListener("click", () => { stopWorld(); location.href = location.pathname; });   // 첫 화면으로 (내 젤리는 My Jelly로 이어 뗌)
+document.getElementById("galClose").addEventListener("click", () => { musicOff(); stopWorld(); location.href = location.pathname; });   // 첫 화면으로 (내 젤리는 My Jelly로 이어 뗌)
 document.getElementById("nvClose").addEventListener("click", () => { const g = galMode; novel.hidden = true; novel.classList.remove("gal"); galMode = false; if (!g && !ASK.active) stopBtn.hidden = false; });
 
-document.getElementById("nvGal").addEventListener("click", async () => { clearTimeout(saveT); if (ASK.rec) { const r = recordOf(); if (r) { ASK.rec = r; try { await Store.update(r, ASK.token); } catch (e) {} } } openGallery(); });   // 지금 모양을 먼저 저장하고 열기
+document.getElementById("nvGal").addEventListener("click", async () => { musicOn(); clearTimeout(saveT); if (ASK.rec) { const r = recordOf(); if (r) { ASK.rec = r; try { await Store.update(r, ASK.token); } catch (e) {} } } openGallery(); });   // 지금 모양을 먼저 저장하고 열기
 
 // 시작: 모아 보기만 / 데모(#demo)는 예시 답으로 바로 채우고 / 나머지는 질문부터
 if (GAL_ONLY) { stopBtn.hidden = true; openGallery(); }
