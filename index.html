@@ -3106,11 +3106,11 @@ async function translateAll(list) {
   const miss = () => need.map((t, i) => i).filter(i => !out[i] || hasKo(out[i]));
   if (miss().length && SUPABASE_URL) try {   // 2) 함께 쓰는 번역 모음에서 먼저 찾고, 없으면 AI 번역(Supabase 'translate' 함수: Claude, 없으면 DeepL)
     const ks = miss().map(i => need[i]);
-    const got = await tmo(fetch(`${SUPABASE_URL}/rest/v1/translations?select=ko,en&ko=in.(${ks.map(k => '"' + k.replace(/"/g, '\\"') + '"').map(encodeURIComponent).join(",")})`, { headers: Store.h() }).then(r => r.ok ? r.json() : []), 6000);
+    const got = await tmo(fetch(`${SUPABASE_URL}/rest/v1/translations?select=ko,en&ko=in.(${ks.map(k => '"' + k.replace(/"/g, '\\"') + '"').map(encodeURIComponent).join(",")})`, { headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }) }).then(r => r.ok ? r.json() : []), 6000);
     (got || []).forEach(r => { const i = need.indexOf(r.ko); if (i >= 0 && r.en && !hasKo(r.en)) out[i] = r.en; });
   } catch (e) { console.info("[번역] 번역 모음 읽기 실패", e); }
   if (miss().length && SUPABASE_URL) try {
-    { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h(), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(async r => r.ok ? r.json() : (console.info("[번역] translate 함수 오류", r.status, await r.text()), null)), 15000);
+    { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(async r => r.ok ? r.json() : (console.info("[번역] translate 함수 오류", r.status, await r.text()), null)), 15000);
       console.info("[번역] translate 함수 응답", r);
       if (r && Array.isArray(r.out) && r.out.length === idx.length) idx.forEach((i, k) => { if (r.out[k]) out[i] = String(r.out[k]); }); }
   } catch (e) { console.info("[번역] translate 함수 호출 실패", e); }
