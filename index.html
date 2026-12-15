@@ -1639,8 +1639,8 @@ function forest(T, scene, wy, style) {
   // 덩어리마다 한 색: 낮은 몸통 하나 + 그 위로 겹겹이 솟아 녹아 붙은 봉우리(나무)들 → 하나의 뭉친 젤리
   const keep = new T.Plane(new T.Vector3(0, 1, 0), -wy), under = new T.Plane(new T.Vector3(0, -1, 0), wy), list = [], BASE = 0.6, pals = [0, 4, 2, 3, 1, 4, 0], cache = {};
   const add = (grp, x0, x1, top, dist, kind) => { grp.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(grp), hi = grp.clone();
-    hi.traverse(o => { if (o.material) o.material.clippingPlanes = [keep]; });
-    const lo = hi.clone(); lo.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.clippingPlanes = [under]; o.material.transparent = true; o.material.opacity = 0.72; } });
+    hi.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.clippingPlanes = [keep]; }); });
+    const lo = hi.clone(); lo.traverse(o => { if (o.material) { const one = m => { m = m.clone(); m.clippingPlanes = [under]; m.transparent = true; m.opacity = 0.72; return m; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); } });   // 재질이 앞뒤 두 개(배열)여도 처리
     scene.add(hi, lo); list.push({ hi, lo, bb, x0, x1, top, dist, kind, y: 0, ph: list.length * 0.9 }); };
   FOREST_CLUMPS.forEach(([x0, x1, dist, , E], ci) => {
     const pal = pals[ci], r = rngOf("lobes" + style + ci);
@@ -1682,8 +1682,8 @@ function islands(T, scene, wy) {
   spots.forEach(([x0, x1, top, dist, kind, pal], k) => {
     let j; try { j = jellyShape3D(T, { id: "island" + k, name: "island" + k, pal, shape: islandShape(k, kind), feat: [], answers: {}, island: true }); } catch (e) { console.error("island", e); return; }
     const hi = j.grp; hi.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(hi);
-    hi.traverse(o => { if (o.material) o.material.clippingPlanes = [keep]; });
-    const lo = hi.clone(); lo.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.clippingPlanes = [under]; o.material.transparent = true; o.material.opacity = 0.72; } });
+    hi.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.clippingPlanes = [keep]; }); });
+    const lo = hi.clone(); lo.traverse(o => { if (o.material) { const one = m => { m = m.clone(); m.clippingPlanes = [under]; m.transparent = true; m.opacity = 0.72; return m; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); } });   // 재질이 앞뒤 두 개(배열)여도 처리
     scene.add(hi, lo); list.push({ hi, lo, bb, x0, x1, top, dist, y: 0, ph: k * 1.7 });
   });
   const v = new T.Vector3(), at = (cam, nx, ny, z) => { v.set(nx, ny, 0.5).unproject(cam).sub(cam.position); const t = (z - cam.position.z) / v.z; return { x: cam.position.x + v.x * t, y: cam.position.y + v.y * t }; };
@@ -1702,7 +1702,12 @@ function islands(T, scene, wy) {
     tick: t => list.forEach(q => { const d = Math.sin(t * 0.35 + q.ph) * 0.1; q.hi.position.y = q.y + d; q.lo.position.y = 2 * wy - q.y - d; }),
   };
 }
-function introWater(cv) {
+function introWater(cv) {   // 첫 화면: 지금은 버튼과 문구만 두고 배경은 비워 둠 (섬·물 장면은 꺼 둠)
+  if (INTRO_BLANK) { if (cv) cv.style.display = "none"; return () => {}; }
+  return introWater3D(cv);
+}
+const INTRO_BLANK = true;
+function introWater3D(cv) {
   let stop = false, raf = 0, ren = null;
   const go = () => {
     if (stop) return;
