@@ -59,7 +59,7 @@
   @media (prefers-reduced-motion: reduce) { #nvBody span.pop { animation-duration: .01s; } .nvBurst { display: none; } }
   #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); margin-bottom: -40px; border-radius: 0; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
   #novel article {
-    flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 34px 50px 90px 26px;   /* 오른쪽은 아래 화살표 자리 */
+    flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 44px 50px 90px 26px;   /* 오른쪽은 아래 화살표 자리 */
     height: auto; max-height: calc(92vh + 40px); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
   }
   #novel.gal { padding-top: 8vh; }
@@ -88,7 +88,7 @@
   #nvHead { height: 0; margin: 0; }   /* 오른쪽 eng/kor, 글씨 크기와 겹치지 않게 */
   #nvHead { position: relative; }
   #nvTitle { min-height: 1.15em; overflow-wrap: anywhere; word-break: break-all; }
-  #nvSize { position: absolute; top: -24px; right: -38px; z-index: 2; display: flex; align-items: center; gap: 6px; font: 400 9px/1 "OCRA", "OCR A Std", "Courier New", monospace; }
+  #nvSize { position: absolute; top: -24px; /* 창 위 끝에서 20px */ right: -38px; z-index: 2; margin-top: 0; display: flex; align-items: center; gap: 6px; font: 400 9px/1 "OCRA", "OCR A Std", "Courier New", monospace; }
   #nvSize span:last-child { font-size: 13px; }
   #nvFs { -webkit-appearance: none; appearance: none; width: 46px; height: 16px; margin: 0; background: transparent; cursor: pointer; }
   #nvFs::-webkit-slider-runnable-track { height: 2px; background: #000; border-radius: 2px; }
@@ -3104,6 +3104,13 @@ async function translateAll(list) {
   } catch (e) {}
   if (!out) out = need.map(() => null);
   const miss = () => need.map((t, i) => i).filter(i => !out[i] || hasKo(out[i]));
+  if (miss().length && SUPABASE_URL) try {   // 2) 함께 쓰는 번역 모음에서 먼저 찾고, 없으면 AI 번역(Supabase 'translate' 함수: Claude, 없으면 DeepL)
+    const ks = miss().map(i => need[i]);
+    const got = await tmo(fetch(`${SUPABASE_URL}/rest/v1/translations?select=ko,en&ko=in.(${ks.map(k => '"' + k.replace(/"/g, '\\"') + '"').map(encodeURIComponent).join(",")})`, { headers: Store.h() }).then(r => r.ok ? r.json() : []), 6000);
+    (got || []).forEach(r => { const i = need.indexOf(r.ko); if (i >= 0 && r.en && !hasKo(r.en)) out[i] = r.en; });
+    if (miss().length) { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h(), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(r => r.ok ? r.json() : null), 15000);
+      if (r && Array.isArray(r.out) && r.out.length === idx.length) idx.forEach((i, k) => { if (r.out[k]) out[i] = String(r.out[k]); }); }
+  } catch (e) {}
   if (miss().length) await Promise.all(miss().map(i => tmo(fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q=" + encodeURIComponent(need[i])).then(r => r.json()), 8000)   // 2) 무료 번역기, 답마다 따로 (한꺼번에 보내면 줄이 어긋나 통째로 실패하던 문제)
     .then(j => { out[i] = j[0].map(x => x[0]).join("").trim(); }).catch(() => {})));
   if (miss().length) await Promise.all(miss().map(i => tmo(fetch("https://api.mymemory.translated.net/get?langpair=ko|en&q=" + encodeURIComponent(need[i])).then(r => r.json()), 8000)   // 3) 다른 무료 번역기
