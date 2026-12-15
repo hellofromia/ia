@@ -1781,7 +1781,7 @@ function introJelly(cv) {
       const gG = new T.Color(0x7fa83a), gP = new T.Color(0x3a10a0);
       const sk = introSketchShape(), base = { id: "intro-sketch", name: "intro", shape: sk.shape, feat: [], answers: {}, island: true, L: 170 };
       const j = jellyShape3D(T, Object.assign({ pal: 2 }, base));
-      const jP = jellyShape3D(T, Object.assign({ pal: 2, palObj: { c0: [92, 44, 96], c1: [64, 26, 62], c2: [44, 16, 44] } }, base));   // 같은 모양, 색만 다름
+      const jP = jellyShape3D(T, Object.assign({ pal: 2, palObj: { c0: [92, 44, 96], c1: [66, 22, 92], c2: [80, 14, 196] } }, base));   // 같은 모양, 색만 다름. 윤곽 쪽(c2)은 보라 바탕과 명도가 비슷하게 → 테두리 대비가 연두 모드처럼 부드러움
       const mesh = j.grp.children.find(o => o.isMesh), colA = mesh.geometry.attributes.color, posA = mesh.geometry.attributes.position;
       const cG = Float32Array.from(colA.array), cP = Float32Array.from(jP.grp.children.find(o => o.isMesh).geometry.attributes.color.array);
       { // 위로 갈수록 살짝 어두워짐 (레퍼런스처럼, 심하지 않게)
