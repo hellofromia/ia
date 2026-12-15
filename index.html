@@ -40,7 +40,7 @@
     transform: translate(-50%, -50%); pointer-events: none; }
   #stop:active { transform: scale(0.97); }
   #novel {
-    position: fixed; inset: 0; display: flex; justify-content: flex-end; align-items: flex-start;
+    position: fixed; inset: 0; display: flex; justify-content: flex-end; align-items: flex-end;   /* 짧으면 화면 아래에 붙고 위로 자람 */
     overflow: hidden; background: transparent; pointer-events: none;
     padding: 8vh 3.2vw 0 max(16px, env(safe-area-inset-left, 0px));
     box-sizing: border-box;
@@ -49,7 +49,7 @@
   @keyframes nvPop { 0% { transform: scale(1); } 35% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(0.15); opacity: 0; } }
   .nvBurst { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; pointer-events: none; z-index: 5; transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .45s ease-out; }
   @media (prefers-reduced-motion: reduce) { #nvBody span.pop { animation-duration: .01s; } .nvBurst { display: none; } }
-  #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); border-radius: 15px; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
+  #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); margin-bottom: -40px; border-radius: 15px; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
   #novel article {
     flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 30px 26px 90px;
     height: auto; max-height: calc(92vh + 40px); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
