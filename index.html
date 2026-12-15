@@ -98,7 +98,7 @@
   #novel.en #nvBody { font-family: "IosevkaTSLX", var(--font); }
   #novel.en #nvBody p { line-height: 1.66; word-break: normal; letter-spacing: 0; }   /* 영문: 시안 화면과 같은 글꼴·행간 */
   #novel.en #nvBody p + p { text-indent: 4ch; }
-  #nvKind { position: fixed; top: calc(5vh + env(safe-area-inset-top, 0px)); right: calc(3.4vw + env(safe-area-inset-right, 0px)); z-index: 80; margin: 0; color: #000; transition: color 1.6s ease; font: 400 12px/1 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap; }   /* 화면 오른쪽 위 (어느 화면에서나) */
+  #nvKind { position: fixed; top: calc(5vh + env(safe-area-inset-top, 0px)); right: calc(3.4vw + env(safe-area-inset-right, 0px)); z-index: 80; margin: 0; color: #000; transition: color 2.2s ease-in-out; font: 400 12px/1 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap; }   /* 화면 오른쪽 위 (어느 화면에서나) */
   #nvKind { display: none; } body:has(#intro:not(.out)) #nvKind { display: block; }   /* 언어 선택은 첫 화면에서만 (설정처럼) */
   @media (max-width: 700px) { #nvKind { top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; } }
   #nvKind button { all: unset; cursor: pointer; opacity: 0.4; padding: 2px 0; }
@@ -209,7 +209,7 @@
   #introCard #ready { animation-name: readyIn2; }
   body.lang-en #intro, body.lang-en #introCard { background-color: #5405DD; color: #fff; }
   body.lang-en #nvKind { color: #fff; }
-  #intro { transition: background-color 1.6s ease, opacity .7s ease; }
+  #intro { transition: background-color 2.2s ease-in-out, opacity .7s ease; }
   /* 아래 버튼들: Yes와 같은 높이·글자 크기로 한 줄에 맞춤 */
   #introCard { --ib-h: clamp(38px, 3.1vw, 54px); --ib-f: clamp(15px, 1.5vw, 26px); --ib-b: 5vh; }
   #introCard #ready { top: auto; bottom: var(--ib-b); height: var(--ib-h); width: calc(var(--ib-h) * 2.3); padding: 0.18em 0 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: var(--ib-f); }   /* 글자가 눈으로 보기에 가운데 오도록 살짝 아래로 */
@@ -233,7 +233,7 @@
   #intro.out { opacity: 0; pointer-events: none; }
   #introCard { position: absolute; inset: 0; border-radius: 0; overflow: hidden;
     background: #BCF855;   /* 첫 화면: kor = 연두, eng = 보라 (#5405DD). 천천히 바뀜 */
-    color: #000; transition: background-color 1.6s ease, color 1.6s ease; font-family: "OCRA", "OCR A Std", "Courier New", monospace; text-align: center;
+    color: #000; transition: background-color 2.2s ease-in-out, color 2.2s ease-in-out; font-family: "OCRA", "OCR A Std", "Courier New", monospace; text-align: center;
     display: flex; flex-direction: column; align-items: center; padding: 0 6vw; box-sizing: border-box; }
   #introCard h1 { margin-bottom: auto !important; }
   #introCard h1 { font: 400 clamp(24px, 6.8vw, 132px)/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; margin: 11vh 0 0; white-space: nowrap; }
@@ -1770,11 +1770,13 @@ function introJelly(cv) {
       ren.setClearColor(0x000000, 0); ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
       const scene = new T.Scene();
       // 두 가지 모습: kor = 연두 바탕 위 민트 젤리, eng = 보라 바탕 위 짙은 자두색 젤리. 말을 바꾸면 천천히 섞이며 바뀜
+      // 겉 테두리의 분홍 반사는 아래에서만 비치도록 분홍 판을 바닥 쪽에 둠 → 위로 갈수록 자연스럽게 사라짐
       const mkEnv = (wall, side1, side2, front) => { const env = new T.Scene(); env.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.MeshBasicMaterial({ color: wall, side: T.BackSide })));
-        [[0xffffff, [0, 30, 0], [40, 14], [-Math.PI / 2, 0, 0]], [side1, [-35, 6, 10], [16, 30], [0, Math.PI / 2, 0]], [side2, [35, 4, -10], [16, 24], [0, -Math.PI / 2, 0]], [front, [0, 8, 40], [30, 8], [0, Math.PI, 0]]]
+        [[0xffffff, [0, 30, 0], [40, 14], [-Math.PI / 2, 0, 0]], [side1, [-35, 6, 10], [16, 30], [0, Math.PI / 2, 0]], [side2, [0, -30, 4], [44, 16], [Math.PI / 2, 0, 0]], [front, [0, 8, 40], [30, 8], [0, Math.PI, 0]]]
           .forEach(([c, p, s, r]) => { const m = new T.Mesh(new T.PlaneGeometry(s[0], s[1]), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.position.set(...p); m.rotation.set(...r); env.add(m); });
         const pm = new T.PMREMGenerator(ren), tx = pm.fromScene(env, 0.04).texture; pm.dispose(); return tx; };
-      const envG = mkEnv(0x8fbf3a, 0xbcf855, 0xffb0e3, 0xffffff), envP = mkEnv(0x2a0870, 0x7a3cff, 0xff8ad8, 0xc9b2ff);
+      const cl = (a, b, e) => new T.Color(a).lerp(new T.Color(b), e).getHex();
+      const ENVS = Array.from({ length: 9 }, (_, k) => { const e = k / 8; return mkEnv(cl(0x8fbf3a, 0x2a0870, e), cl(0xbcf855, 0x7a3cff, e), cl(0xffb0e3, 0xff8ad8, e), cl(0xffffff, 0xc9b2ff, e)); });   // 두 모습 사이를 9단계로 → 반사도 천천히 바뀜
       const hemi = new T.HemisphereLight(0xffffff, 0x7fa83a, 0.5); scene.add(hemi); const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(-0.4, 0.8, 1); scene.add(sun);
       const gG = new T.Color(0x7fa83a), gP = new T.Color(0x3a10a0);
       const sk = introSketchShape(), base = { id: "intro-sketch", name: "intro", shape: sk.shape, feat: [], answers: {}, island: true, L: 170 };
@@ -1787,10 +1789,20 @@ function introJelly(cv) {
         for (let i = 0; i < posA.count; i++) { const k = 1 - 0.32 * Math.pow((posA.getY(i) - y0) / Math.max(1e-6, y1 - y0), 1.3); for (let c = 0; c < 3; c++) { cG[i * 3 + c] *= 0.6 + 0.4 * k; cP[i * 3 + c] *= k; } }
       }
       jP.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); });
+      // 숨쉬기: 덩어리마다 다른 박자로 아주 천천히, 조금만 부풀었다 줄어듦 (잠자는 것처럼)
+      const LUMPS = [[0.15, 0.44, 0.075, 9.5, 0.0], [0.31, 0.39, 0.09, 11.8, 1.7], [0.45, 0.33, 0.05, 8.3, 3.1], [0.64, 0.53, 0.085, 12.6, 4.4], [0.75, 0.62, 0.05, 10.1, 2.3], [0.905, 0.42, 0.045, 8.9, 5.2]];   // 틀 안 x, y, 반지름(틀 폭 비율), 한 번 숨 쉬는 데 걸리는 초, 시작 위상
+      const bp = Float32Array.from(posA.array), [u0, v0, u1, v1] = sk.box;
+      const gb = new T.Box3().setFromBufferAttribute(posA), gw = gb.max.x - gb.min.x, gh = gb.max.y - gb.min.y;
+      const lumps = LUMPS.map(([fx, fy, fr, per, ph]) => ({ x: gb.min.x + (fx - u0) / (u1 - u0) * gw, y: gb.max.y - (fy - v0) / (v1 - v0) * gh, r: fr / (u1 - u0) * gw, w: 2 * Math.PI / per, ph }));
+      const wts = lumps.map(L => { const idx = [], w = []; for (let i = 0; i < posA.count; i++) { const dx = bp[i * 3] - L.x, dy = bp[i * 3 + 1] - L.y, v = Math.exp(-(dx * dx + dy * dy) / (2 * L.r * L.r)); if (v > 0.01) { idx.push(i); w.push(v); } } return { idx: Int32Array.from(idx), w: Float32Array.from(w) }; });   // 덩어리 근처 점만
+      const breathe = t => { const A = posA.array; A.set(bp);
+        lumps.forEach((L, k) => { const amp = 0.022 * Math.sin(t * L.w + L.ph), { idx, w } = wts[k];   // 최대 2% 남짓
+          for (let n = 0; n < idx.length; n++) { const i = idx[n], a = amp * w[n]; A[i * 3] += (bp[i * 3] - L.x) * a; A[i * 3 + 1] += (bp[i * 3 + 1] - L.y) * a; A[i * 3 + 2] += bp[i * 3 + 2] * a * 1.4; } });
+        posA.needsUpdate = true; };
       let mix = document.body.classList.contains("lang-en") ? 1 : 0, shown = -1;
       const paint = () => { if (Math.abs(mix - shown) < 0.002) return; shown = mix; const e = mix * mix * (3 - 2 * mix), A = colA.array;
         for (let i = 0; i < A.length; i++) A[i] = cG[i] + (cP[i] - cG[i]) * e; colA.needsUpdate = true;
-        scene.environment = e < 0.5 ? envG : envP; hemi.groundColor.copy(gG).lerp(gP, e); };
+        scene.environment = ENVS[Math.round(e * 8)]; hemi.groundColor.copy(gG).lerp(gP, e); };
       paint();
       const grp = j.grp; scene.add(grp); grp.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(grp);
       const cam = new T.OrthographicCamera(0, 1, 0, -1, -20000, 20000);   // 깊이 범위를 넉넉히: 두꺼운 덩어리 가운데가 잘려 구멍처럼 보이던 문제
@@ -1807,8 +1819,9 @@ function introJelly(cv) {
       const t0 = performance.now();
       let y0 = grp.position.y;
       const tick = now => { if (stop) return; const t = (now - t0) / 1000;
-        grp.rotation.y = Math.sin(t * 0.5) * 0.06; grp.rotation.x = Math.sin(t * 0.37) * 0.04;   // 말랑하게 천천히 흔들림
-        const want = document.body.classList.contains("lang-en") ? 1 : 0; const dt = Math.min(0.1, (now - (tick.last || now)) / 1000); tick.last = now; if (mix !== want) { mix += Math.sign(want - mix) * Math.min(Math.abs(want - mix), dt / 1.6); paint(); }   // 배경과 같이 약 1.6초에 걸쳐 바뀜
+        grp.rotation.y = Math.sin(t * 0.21) * 0.035; grp.rotation.x = Math.sin(t * 0.16) * 0.025;   // 아주 천천히 흔들림
+        if (!(tick.n = (tick.n || 0) + 1) || tick.n % 2 === 0) breathe(t);   // 두 프레임에 한 번 (충분히 느려서 티 안 남)
+        const want = document.body.classList.contains("lang-en") ? 1 : 0; const dt = Math.min(0.1, (now - (tick.last || now)) / 1000); tick.last = now; if (mix !== want) { mix += Math.sign(want - mix) * Math.min(Math.abs(want - mix), dt / 2.2); paint(); }   // 배경·글자와 같이 2.2초에 걸쳐 바뀜
         ren.render(scene, cam); raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);
       cleanup = () => { removeEventListener("resize", size); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(mt => { if (mt.map) mt.map.dispose(); mt.dispose(); }); }); ren.dispose(); };
