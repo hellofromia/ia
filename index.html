@@ -197,7 +197,12 @@
   #gallery.world #galEmpty { position: absolute; left: 0; right: 0; top: 46%; text-align: center; margin: 0; pointer-events: none; }
   #introNav { position: absolute; bottom: 5vh; right: 3.4vw; display: flex; gap: 8px; z-index: 3; }
   #introCard > #introAbout { position: absolute; bottom: 5vh; left: 3.4vw; z-index: 3; }
-  #introWater { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 0; }
+  #introWater, #introWater2 { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 0; }
+  /* kor 젤리(introWater)와 eng 젤리(introWater2)를 따로 그려 화면째 겹쳐 바꿈: 앞 젤리가 사라질 즈음 다음 젤리가 차오름 */
+  #introWater { opacity: 1; transition: opacity 1.3s ease-in-out .9s; }
+  #introWater2 { opacity: 0; transition: opacity 1.3s ease-in-out 0s; }
+  body.lang-en #introWater { opacity: 0; transition-delay: 0s; }
+  body.lang-en #introWater2 { opacity: 1; transition-delay: .9s; }
   #readyQ, #ready { position: relative; z-index: 1; }
   /* 첫 화면: 그린 선 모양의 젤리 위에 문장을 끊어 얹음 (글자는 따로 된 층). 기준 틀 1128×640 안의 비율 */
   #introCard { --bw: min(108vw, 211.5vh); --bh: calc(var(--bw) * 0.5674); }   /* 젤리와 문장: 전보다 1.2배 (가로가 좁은 화면에선 양끝이 잘리지 않는 만큼까지) */
@@ -205,10 +210,12 @@
   #introWords { position: absolute; left: calc(50% - var(--bw) / 2); top: calc(50% - var(--bh) / 2); width: var(--bw); height: var(--bh); z-index: 2; pointer-events: none; }
   #introWords span { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); transform: translate(-50%, -50%); white-space: nowrap;
     font: 400 calc(var(--bh) * 0.075)/1 "IosevkaTSL", "Courier New", monospace; color: inherit; }
+  #introWords span { transition: left 2.2s ease-in-out, top 2.2s ease-in-out; }
+  body.lang-en #introWords span { left: calc(var(--xe) * 100%); top: calc(var(--ye) * 100%); }   /* eng: 여섯 덩어리 모양에 맞춘 자리 */
   #introCard #ready { position: absolute; left: 50%; top: calc(50% + var(--bh) * 0.39); margin: 0; transform: translate(-50%, 14px); z-index: 3; }
   #introCard #ready { animation: none; transform: translate(-50%, 0); }
-  body.lang-en #intro, body.lang-en #introCard { background-color: var(--ij-bg-en, #5405DD); color: var(--ij-fg-en, #fff); }
-  body.lang-en #nvKind { color: var(--ij-fg-en, #fff); }
+  body.lang-en #intro, body.lang-en #introCard { background-color: var(--ij-bg-en, #63B2F1); color: var(--ij-fg-en, #000); }
+  body.lang-en #nvKind { color: var(--ij-fg-en, #000); }
   #intro { transition: background-color 2.2s ease-in-out, opacity .7s ease; }
   /* 아래 버튼들: Yes와 같은 높이·글자 크기로 한 줄에 맞춤 */
   #introCard { --ib-h: clamp(27px, 2.17vw, 38px); --ib-f: clamp(10.5px, 1.05vw, 18px); --ib-b: 5vh; }   /* 버튼: 전보다 0.7배 */
@@ -303,9 +310,9 @@
   <div id="introCard">
     <div id="introNav"><button id="introMine" type="button" hidden>My Jelly</button><a id="introGal" href="?view=gallery" hidden>Into IA</a></div>
     <button id="introAbout" type="button">About</button>
-    <canvas id="introWater" aria-hidden="true"></canvas>
+    <canvas id="introWater" aria-hidden="true"></canvas><canvas id="introWater2" aria-hidden="true"></canvas>
     <p id="readyQ">Are you ready to let go?</p>
-    <div id="introWords" aria-hidden="true"><span style="--x:.137;--y:.465">Are</span><span style="--x:.296;--y:.33">you</span><span style="--x:.308;--y:.419">ready</span><span style="--x:.442;--y:.322">to</span><span style="--x:.635;--y:.53">let</span><span style="--x:.748;--y:.62">go</span><span style="--x:.905;--y:.434">?</span></div>
+    <div id="introWords" aria-hidden="true"><span style="--x:.137;--y:.465;--xe:.151;--ye:.523">Are</span><span style="--x:.296;--y:.33;--xe:.319;--ye:.331">you</span><span style="--x:.308;--y:.419;--xe:.463;--ye:.469">ready</span><span style="--x:.442;--y:.322;--xe:.597;--ye:.362">to</span><span style="--x:.635;--y:.53;--xe:.672;--ye:.362">let</span><span style="--x:.748;--y:.62;--xe:.78;--ye:.566">go</span><span style="--x:.905;--y:.434;--xe:.895;--ye:.347">?</span></div>
     <button id="ready" type="button">Yes</button>
   </div>
 </div>
@@ -1764,85 +1771,101 @@ function introSketchShape() {
   for (let i = 0; i < W * H; i++) if ((bin.charCodeAt(i >> 3) >> (i & 7)) & 1) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { shape: { w: W, h: H, b: INTRO_SHAPE_B64 }, box: [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H] };   // box: 틀 안에서 젤리가 차지하는 비율
 }
+// eng 젤리 모양: Are / you / ready / to let / go / ? 여섯 덩어리. kor와 비슷한 흐름이지만 위아래·양옆 균형을 바꿈 (1128×640 틀 기준)
+function introShapeEng() {
+  const S = 0.3, W = Math.round(1128 * S), H = Math.round(640 * S), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  g.fillStyle = "#000"; g.strokeStyle = "#000"; g.lineCap = "round"; g.lineJoin = "round"; g.scale(S, S);
+  const e = (x, y, rx, ry, rot) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); g.fill(); };
+  const tube = (w, ...pts) => { g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); } g.lineTo(...pts[pts.length - 1]); g.stroke(); };
+  e(168, 338, 98, 80, -0.12);                 // Are: 왼쪽 아래로 크게
+  tube(36, [240, 296], [282, 252], [318, 232]);
+  e(360, 212, 72, 64, 0.1);                   // you: 위로 작게
+  tube(30, [404, 238], [440, 270], [462, 286]);
+  e(522, 302, 100, 66, -0.06);                // ready: 가운데 낮게 길쭉하게
+  tube(40, [606, 284], [636, 258], [660, 246]);
+  e(724, 232, 124, 84, 0.05);                 // to let: 위로 크게
+  tube(34, [808, 282], [842, 322], [858, 342]);
+  e(880, 364, 58, 50, 0.12);                  // go: 아래로 작게
+  tube(36, [928, 382], [976, 372], [1000, 324], [1008, 266]);   // 위로 감아 올라가는 꼬리
+  e(1010, 222, 44, 44, 0);                    // ?
+  const d = g.getImageData(0, 0, W, H).data, by = new Uint8Array(Math.ceil(W * H / 8)); let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 128) { by[i >> 3] |= 1 << (i & 7); const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  let b = ""; for (const v of by) b += String.fromCharCode(v);
+  return { shape: { w: W, h: H, b: btoa(b) }, box: [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H] };
+}
+// 첫 화면 색 (kor / eng). 색 고르기(?palette)로 바꿀 수 있음
+const IJ_COL = { ko: { bg: "#BCF855", jelly: null, text: "#000000" }, en: { bg: "#63B2F1", jelly: "#FF1116", text: "#000000" } };
 function introJelly(cv) {
-  let stop = false, raf = 0, ren = null, cleanup = null;
+  let stop = false, raf = 0, cleanup = null;
+  const cv2 = document.getElementById("introWater2");
   const go = () => {
     if (stop) return;
     try {
-      const T = window.THREE; ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-      ren.setClearColor(0x000000, 0); ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
-      const scene = new T.Scene();
-      // 두 가지 모습: kor = 연두 바탕 위 민트 젤리, eng = 보라 바탕 위 짙은 자두색 젤리. 말을 바꾸면 천천히 섞이며 바뀜
-      // 겉 테두리의 분홍 반사는 아래에서만 비치도록 분홍 판을 바닥 쪽에 둠 → 위로 갈수록 자연스럽게 사라짐
-      const mkEnv = (wall, side1, side2, front) => { const env = new T.Scene(); env.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.MeshBasicMaterial({ color: wall, side: T.BackSide })));
-        [[0xffffff, [0, 30, 0], [40, 14], [-Math.PI / 2, 0, 0]], [side1, [-35, 6, 10], [16, 30], [0, Math.PI / 2, 0]], [side2, [0, -30, 4], [44, 16], [Math.PI / 2, 0, 0]], [front, [0, 8, 40], [30, 8], [0, Math.PI, 0]]]
-          .forEach(([c, p, s, r]) => { const m = new T.Mesh(new T.PlaneGeometry(s[0], s[1]), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.position.set(...p); m.rotation.set(...r); env.add(m); });
-        const pm = new T.PMREMGenerator(ren), tx = pm.fromScene(env, 0.04).texture; pm.dispose(); return tx; };
-      const cl = (a, b, e) => new T.Color(a).lerp(new T.Color(b), e).getHex();
-      const EK = [0x8fbf3a, 0xbcf855, 0xffb0e3, 0xffffff], EE = [0x2a0870, 0x7a3cff, 0xff8ad8, 0xc9b2ff];   // kor / eng 주변 반사색 (벽, 옆판, 아래 분홍판, 앞판)
-      const ENVS = [], buildEnvs = () => { ENVS.forEach(t => t.dispose()); ENVS.length = 0; for (let k = 0; k <= 8; k++) { const e = k / 8; ENVS.push(mkEnv(...EK.map((c, n) => cl(c, EE[n], e)))); } };
-      buildEnvs();   // 두 모습 사이를 9단계로 → 반사도 천천히 바뀜
-      const hemi = new T.HemisphereLight(0xffffff, 0x7fa83a, 0.5); scene.add(hemi); const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(-0.4, 0.8, 1); scene.add(sun);
-      const gG = new T.Color(0x7fa83a), gP = new T.Color(0x3a10a0);
-      const sk = introSketchShape(), base = { id: "intro-sketch", name: "intro", shape: sk.shape, feat: [], answers: {}, island: true, L: 170 };
-      const j = jellyShape3D(T, Object.assign({ pal: 2 }, base));
-      const jP = jellyShape3D(T, Object.assign({ pal: 2, palObj: { c0: [92, 44, 96], c1: [64, 26, 62], c2: [44, 16, 44] } }, base));   // 같은 모양, 색만 다름
-      const mesh = j.grp.children.find(o => o.isMesh), colA = mesh.geometry.attributes.color, posA = mesh.geometry.attributes.position;
-      const cG = Float32Array.from(colA.array), cP = Float32Array.from(jP.grp.children.find(o => o.isMesh).geometry.attributes.color.array);
-      const kY = new Float32Array(posA.count);
-      { // 위로 갈수록 살짝 어두워짐 (레퍼런스처럼, 심하지 않게)
-        let y0 = Infinity, y1 = -Infinity; for (let i = 0; i < posA.count; i++) { const y = posA.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-        for (let i = 0; i < posA.count; i++) { const k = 1 - 0.32 * Math.pow((posA.getY(i) - y0) / Math.max(1e-6, y1 - y0), 1.3); kY[i] = k; for (let c = 0; c < 3; c++) { cG[i * 3 + c] *= 0.6 + 0.4 * k; cP[i * 3 + c] *= k; } }
-      }
-      jP.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); });
-      // 숨쉬기: 덩어리마다 다른 박자로 아주 천천히, 조금만 부풀었다 줄어듦 (잠자는 것처럼)
-      const LUMPS = [[0.15, 0.44, 0.075, 3.1, 0.0], [0.31, 0.39, 0.09, 12, 1.7], [0.45, 0.33, 0.05, 3, 3.1], [0.64, 0.53, 0.085, 5.6, 4.4], [0.75, 0.62, 0.05, 2.2, 2.3], [0.905, 0.42, 0.045, 4.4, 5.2]];   // 틀 안 x, y, 반지름(틀 폭 비율), 한 번 숨 쉬는 데 걸리는 초, 시작 위상
-      const bp = Float32Array.from(posA.array), [u0, v0, u1, v1] = sk.box;
-      const gb = new T.Box3().setFromBufferAttribute(posA), gw = gb.max.x - gb.min.x, gh = gb.max.y - gb.min.y;
-      const lumps = LUMPS.map(([fx, fy, fr, per, ph]) => ({ x: gb.min.x + (fx - u0) / (u1 - u0) * gw, y: gb.max.y - (fy - v0) / (v1 - v0) * gh, r: fr / (u1 - u0) * gw, w: 2 * Math.PI / per, ph }));
-      const wts = lumps.map(L => { const idx = [], w = []; for (let i = 0; i < posA.count; i++) { const dx = bp[i * 3] - L.x, dy = bp[i * 3 + 1] - L.y, v = Math.exp(-(dx * dx + dy * dy) / (2 * L.r * L.r)); if (v > 0.01) { idx.push(i); w.push(v); } } return { idx: Int32Array.from(idx), w: Float32Array.from(w) }; });   // 덩어리 근처 점만
-      const breathe = t => { const A = posA.array; A.set(bp);
-        lumps.forEach((L, k) => { const amp = 0.3 * Math.sin(t * L.w + L.ph), { idx, w } = wts[k];   // 최대 30% 남짓
-          for (let n = 0; n < idx.length; n++) { const i = idx[n], a = amp * w[n]; A[i * 3] += (bp[i * 3] - L.x) * a; A[i * 3 + 1] += (bp[i * 3 + 1] - L.y) * a; A[i * 3 + 2] += bp[i * 3 + 2] * a; } });
-        posA.needsUpdate = true; };
-      let mix = document.body.classList.contains("lang-en") ? 1 : 0, shown = -1;
-      // 색 고르기(?palette): 바탕·젤리 색을 바꾸면 바로 다시 칠함
-      const rgbOf = h => { const c = new T.Color(h); return [c.r * 255, c.g * 255, c.b * 255].map(Math.round); };
+      const T = window.THREE;
       const shade = (h, f) => { const c = new T.Color(h); return f > 0 ? c.lerp(new T.Color(0xffffff), f) : c.multiplyScalar(1 + f); };
-      let envTimer = 0;
-      window.__ijSet = (mode, v) => {
-        if (v.jelly) { const pal = { c0: rgbOf(shade(v.jelly, 0.18)), c1: rgbOf(v.jelly), c2: rgbOf(shade(v.jelly, -0.32)) };
-          const jj = jellyShape3D(T, Object.assign({ pal: 2, palObj: pal }, base)), src = jj.grp.children.find(o => o.isMesh).geometry.attributes.color.array, dst = mode === "en" ? cP : cG;
-          for (let i = 0; i < posA.count; i++) { const f = mode === "en" ? kY[i] : 0.6 + 0.4 * kY[i]; for (let c = 0; c < 3; c++) dst[i * 3 + c] = src[i * 3 + c] * f; }
-          jj.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); }
-        if (v.bg) { const bg = new T.Color(v.bg), arr = mode === "en" ? EE : EK; arr[0] = shade(v.bg, -0.45).getHex(); arr[1] = bg.getHex(); arr[2] = shade(v.jelly || v.bg, 0.45).getHex(); arr[3] = shade(v.bg, 0.8).getHex();
-          (mode === "en" ? gP : gG).copy(shade(v.bg, -0.3)); clearTimeout(envTimer); envTimer = setTimeout(() => { buildEnvs(); shown = -1; paint(); }, 250); }
-        shown = -1; paint(); };
-      const paint = () => { if (Math.abs(mix - shown) < 0.002) return; shown = mix; const e = mix * mix * (3 - 2 * mix), A = colA.array;
-        for (let i = 0; i < A.length; i++) A[i] = cG[i] + (cP[i] - cG[i]) * e; colA.needsUpdate = true;
-        scene.environment = ENVS[Math.round(e * 8)]; hemi.groundColor.copy(gG).lerp(gP, e); };
-      paint();
-      const grp = j.grp; scene.add(grp); grp.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(grp);
-      const cam = new T.OrthographicCamera(0, 1, 0, -1, -20000, 20000);   // 깊이 범위를 넉넉히: 두꺼운 덩어리 가운데가 잘려 구멍처럼 보이던 문제
+      const rgbOf = h => { const c = new T.Color(h); return [c.r * 255, c.g * 255, c.b * 255].map(Math.round); };
+      const envOf = (bg, jelly) => [shade(bg, -0.45).getHex(), new T.Color(bg).getHex(), shade(jelly || bg, 0.45).getHex(), shade(bg, 0.8).getHex()];
+      const palOf = hex => ({ c0: rgbOf(shade(hex, 0.18)), c1: rgbOf(hex), c2: rgbOf(shade(hex, -0.32)) });
+      // 젤리 한 장면: 자기 캔버스·조명·반사·모양·색·숨쉬기
+      const mk = (canvas, sk, id, palHex, topDark, env, ground, LUMPS) => {
+        const ren = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        ren.setClearColor(0x000000, 0); ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
+        const scene = new T.Scene();
+        // 겉 테두리의 분홍 반사는 아래에서만 비치도록 분홍 판을 바닥 쪽에 둠 → 위로 갈수록 자연스럽게 사라짐
+        const mkEnv = (wall, side1, side2, front) => { const e = new T.Scene(); e.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.MeshBasicMaterial({ color: wall, side: T.BackSide })));
+          [[0xffffff, [0, 30, 0], [40, 14], [-Math.PI / 2, 0, 0]], [side1, [-35, 6, 10], [16, 30], [0, Math.PI / 2, 0]], [side2, [0, -30, 4], [44, 16], [Math.PI / 2, 0, 0]], [front, [0, 8, 40], [30, 8], [0, Math.PI, 0]]]
+            .forEach(([c, p, s, r]) => { const m = new T.Mesh(new T.PlaneGeometry(s[0], s[1]), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.position.set(...p); m.rotation.set(...r); e.add(m); });
+          const pm = new T.PMREMGenerator(ren), tx = pm.fromScene(e, 0.04).texture; pm.dispose(); return tx; };
+        scene.environment = mkEnv(...env);
+        const hemi = new T.HemisphereLight(0xffffff, ground, 0.5); scene.add(hemi); const sun = new T.DirectionalLight(0xffffff, 0.9); sun.position.set(-0.4, 0.8, 1); scene.add(sun);
+        const base = { id, name: "intro", shape: sk.shape, feat: [], answers: {}, island: true, L: 170 };
+        const j = jellyShape3D(T, Object.assign({ pal: 2 }, palHex ? { palObj: palOf(palHex) } : {}, base)), grp = j.grp, mesh = grp.children.find(o => o.isMesh);
+        const colA = mesh.geometry.attributes.color, posA = mesh.geometry.attributes.position, kY = new Float32Array(posA.count);
+        let y0 = Infinity, y1 = -Infinity; for (let i = 0; i < posA.count; i++) { const y = posA.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        for (let i = 0; i < posA.count; i++) { const k = 1 - 0.32 * Math.pow((posA.getY(i) - y0) / Math.max(1e-6, y1 - y0), 1.3); kY[i] = topDark ? k : 0.6 + 0.4 * k; for (let c = 0; c < 3; c++) colA.array[i * 3 + c] *= kY[i]; }   // 위로 갈수록 살짝 어두워짐
+        const bp = Float32Array.from(posA.array), [u0, v0, u1, v1] = sk.box, gb = new T.Box3().setFromBufferAttribute(posA), gw = gb.max.x - gb.min.x, gh = gb.max.y - gb.min.y;
+        const lumps = LUMPS.map(([fx, fy, fr, per, ph]) => ({ x: gb.min.x + (fx - u0) / (u1 - u0) * gw, y: gb.max.y - (fy - v0) / (v1 - v0) * gh, r: fr / (u1 - u0) * gw, w: 2 * Math.PI / per, ph }));
+        const wts = lumps.map(L => { const idx = [], w = []; for (let i = 0; i < posA.count; i++) { const dx = bp[i * 3] - L.x, dy = bp[i * 3 + 1] - L.y, v = Math.exp(-(dx * dx + dy * dy) / (2 * L.r * L.r)); if (v > 0.01) { idx.push(i); w.push(v); } } return { idx: Int32Array.from(idx), w: Float32Array.from(w) }; });
+        const breathe = t => { const A = posA.array; A.set(bp);
+          lumps.forEach((L, k) => { const amp = 0.3 * Math.sin(t * L.w + L.ph), { idx, w } = wts[k];   // 최대 30% 남짓
+            for (let n = 0; n < idx.length; n++) { const i = idx[n], a = amp * w[n]; A[i * 3] += (bp[i * 3] - L.x) * a; A[i * 3 + 1] += (bp[i * 3 + 1] - L.y) * a; A[i * 3 + 2] += bp[i * 3 + 2] * a; } });
+          posA.needsUpdate = true; };
+        const recolor = hex => { const jj = jellyShape3D(T, Object.assign({ pal: 2 }, hex ? { palObj: palOf(hex) } : {}, base)), src = jj.grp.children.find(o => o.isMesh).geometry.attributes.color.array;
+          for (let i = 0; i < posA.count; i++) for (let c = 0; c < 3; c++) colA.array[i * 3 + c] = src[i * 3 + c] * kY[i]; colA.needsUpdate = true;
+          jj.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); };
+        let envTimer = 0;
+        const setBg = (bg, jelly) => { hemi.groundColor.copy(shade(bg, -0.3)); clearTimeout(envTimer); envTimer = setTimeout(() => { const old = scene.environment; scene.environment = mkEnv(...envOf(bg, jelly)); if (old) old.dispose(); }, 250); };
+        scene.add(grp); grp.updateMatrixWorld(true);
+        const cam = new T.OrthographicCamera(0, 1, 0, -1, -20000, 20000);   // 깊이 범위를 넉넉히: 두꺼운 덩어리 가운데가 잘려 구멍처럼 보이던 문제
+        const bb = new T.Box3().setFromObject(grp);
+        const size = (w, h, ox, oy, bw, bh) => { ren.setSize(w, h, false); cam.left = 0; cam.right = w; cam.top = 0; cam.bottom = -h; cam.updateProjectionMatrix();
+          const rx0 = ox + u0 * bw, rx1 = ox + u1 * bw, ry0 = oy + v0 * bh, ry1 = oy + v1 * bh, sx = (rx1 - rx0) / (bb.max.x - bb.min.x), sy = (ry1 - ry0) / (bb.max.y - bb.min.y);
+          grp.scale.set(sx, sy, Math.min(sx, sy)); grp.position.set(rx0 - bb.min.x * sx, -ry0 - bb.max.y * sy, 0); };
+        const draw = t => { grp.rotation.y = Math.sin(t * 0.21) * 0.035; grp.rotation.x = Math.sin(t * 0.16) * 0.025; breathe(t); ren.render(scene, cam); };   // 아주 천천히 흔들리며 숨 쉼
+        const dispose = () => { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(mt => { if (mt.map) mt.map.dispose(); mt.dispose(); }); }); if (scene.environment) scene.environment.dispose(); ren.dispose(); };
+        return { canvas, size, draw, recolor, setBg, dispose };
+      };
+      // kor: 그린 스케치 모양, 민트 젤리 / eng: 여섯 덩어리(Are / you / ready / to let / go / ?), 하늘색 바탕 위 빨간 젤리
+      // 숨쉬기 덩어리: 틀 안 x, y, 반지름(틀 폭 비율), 한 번 숨 쉬는 데 걸리는 초, 시작 위상
+      const K = mk(cv, introSketchShape(), "intro-sketch", IJ_COL.ko.jelly, false, [0x8fbf3a, 0xbcf855, 0xffb0e3, 0xffffff], 0x7fa83a,
+        [[0.15, 0.44, 0.075, 3.1, 0.0], [0.31, 0.39, 0.09, 12, 1.7], [0.45, 0.33, 0.05, 3, 3.1], [0.64, 0.53, 0.085, 5.6, 4.4], [0.75, 0.62, 0.05, 2.2, 2.3], [0.905, 0.42, 0.045, 4.4, 5.2]]);
+      const E = mk(cv2, introShapeEng(), "intro-eng", IJ_COL.en.jelly, true, envOf(IJ_COL.en.bg, IJ_COL.en.jelly), shade(IJ_COL.en.bg, -0.3).getHex(),
+        [[0.149, 0.528, 0.08, 3.1, 0.0], [0.319, 0.331, 0.055, 7, 1.2], [0.463, 0.472, 0.085, 12, 2.6], [0.642, 0.3625, 0.1, 3, 3.9], [0.78, 0.569, 0.05, 2.2, 0.7], [0.895, 0.347, 0.04, 4.4, 5.2]]);
+      // 색 고르기(?palette): 바탕·젤리 색을 바꾸면 바로 다시 칠함
+      window.__ijSet = (mode, v) => { const J = mode === "en" ? E : K; if (v.jelly) J.recolor(v.jelly); if (v.bg) J.setBg(v.bg, v.jelly); };
       const size = () => {
-        const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; ren.setSize(w, h, false);
-        cam.left = 0; cam.right = w; cam.top = 0; cam.bottom = -h; cam.updateProjectionMatrix();
+        const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
         const cr = cv.getBoundingClientRect(), wr = document.getElementById("introWords").getBoundingClientRect();   // 글자 층과 정확히 같은 틀
         const bw = wr.width || Math.min(w, h * 1.7625), bh = wr.height || bw * 0.5674, ox = wr.width ? wr.left - cr.left : (w - bw) / 2, oy = wr.height ? wr.top - cr.top : (h - bh) / 2;
-        const [u0, v0, u1, v1] = sk.box, rx0 = ox + u0 * bw, rx1 = ox + u1 * bw, ry0 = oy + v0 * bh, ry1 = oy + v1 * bh;
-        const sx = (rx1 - rx0) / (bb.max.x - bb.min.x), sy = (ry1 - ry0) / (bb.max.y - bb.min.y);
-        grp.scale.set(sx, sy, Math.min(sx, sy)); grp.position.set(rx0 - bb.min.x * sx, -ry0 - bb.max.y * sy, 0);
+        K.size(w, h, ox, oy, bw, bh); E.size(w, h, ox, oy, bw, bh);
       };
       size(); addEventListener("resize", size);
       const t0 = performance.now();
-      let y0 = grp.position.y;
       const tick = now => { if (stop) return; const t = (now - t0) / 1000;
-        grp.rotation.y = Math.sin(t * 0.21) * 0.035; grp.rotation.x = Math.sin(t * 0.16) * 0.025;   // 아주 천천히 흔들림
-        breathe(t);
-        const want = document.body.classList.contains("lang-en") ? 1 : 0; const dt = Math.min(0.1, (now - (tick.last || now)) / 1000); tick.last = now; if (mix !== want) { mix += Math.sign(want - mix) * Math.min(Math.abs(want - mix), dt / 2.2); paint(); }   // 배경·글자와 같이 2.2초에 걸쳐 바뀜
-        ren.render(scene, cam); raf = requestAnimationFrame(tick); };
+        for (const J of [K, E]) if (+getComputedStyle(J.canvas).opacity > 0.001) J.draw(t);   // 보이는 쪽만 그림
+        raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);
-      cleanup = () => { removeEventListener("resize", size); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(mt => { if (mt.map) mt.map.dispose(); mt.dispose(); }); }); ren.dispose(); };
+      cleanup = () => { removeEventListener("resize", size); K.dispose(); E.dispose(); };
     } catch (e) { console.error("introJelly", e && e.stack); }
   };
   if (window.THREE) go();
@@ -1969,7 +1992,7 @@ document.getElementById("nvKind").addEventListener("click", e => { const b = e.t
 try { const l = localStorage.getItem("aml-lang"); if (l === "en" || l === "ko") { window.__NVL = l; document.body.classList.toggle("lang-en", l === "en"); document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x.dataset.l === l)); } } catch (err) {}
 // 색 고르기 도구: 주소 끝에 ?palette 를 붙이면 첫 화면 왼쪽 위에 나타남. 바탕·젤리·글자 색을 고르거나 스포이드로 찍으면 바로 바뀜
 if (new URLSearchParams(location.search).has("palette")) {
-  const P = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#5405DD", jelly: "#401A3E", text: "#FFFFFF" } };
+  const P = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#63B2F1", jelly: "#FF1116", text: "#000000" } };
   try { const sv = JSON.parse(localStorage.getItem("aml-palette") || "null"); if (sv && sv.ko && sv.en) Object.assign(P, sv); } catch (e) {}
   const box = document.createElement("div"); box.id = "palTool";
   box.innerHTML = `<style>
@@ -1997,7 +2020,7 @@ if (new URLSearchParams(location.search).has("palette")) {
     if (!window.EyeDropper) { alert("이 브라우저는 스포이드를 지원하지 않아요. 크롬이나 엣지에서 열거나, 옆 색 상자를 눌러 고르세요."); return; }
     try { const r = await new EyeDropper().open(); set(k, r.sRGBHex); } catch (err) {} });
   box.querySelector("#palCopy").onclick = () => { const t = `kor  바탕 ${P.ko.bg} · 젤리 ${P.ko.jelly} · 글자 ${P.ko.text}\neng  바탕 ${P.en.bg} · 젤리 ${P.en.jelly} · 글자 ${P.en.text}`; navigator.clipboard && navigator.clipboard.writeText(t); e0(); function e0() { box.querySelector("#palCopy").textContent = "복사됨"; setTimeout(() => box.querySelector("#palCopy").textContent = "값 복사", 1200); } };
-  box.querySelector("#palReset").onclick = () => { const d = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#5405DD", jelly: "#401A3E", text: "#FFFFFF" } }; const m = mode(); P[m] = d[m]; show(); apply(m, ["bg", "jelly"]); };
+  box.querySelector("#palReset").onclick = () => { const d = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#63B2F1", jelly: "#FF1116", text: "#000000" } }; const m = mode(); P[m] = d[m]; show(); apply(m, ["bg", "jelly"]); };
   document.getElementById("nvKind").addEventListener("click", () => setTimeout(show, 0));
   show(); apply("ko", null); apply("en", null);
   // 저장해 둔 색이 있으면 젤리가 준비되는 대로 칠함
