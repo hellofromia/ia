@@ -217,7 +217,7 @@
   #introCard > #introAbout { bottom: var(--ib-b); }
   #introCard #introMine, #introCard #introAbout, #introCard #introGal { height: var(--ib-h); box-sizing: border-box; padding: 0.18em 1em 0; display: inline-flex; align-items: center; font-size: var(--ib-f); }
   @keyframes readyIn2 { to { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } }
-  #introMine[hidden] { display: none !important; }
+  #introMine[hidden], #introGal[hidden] { display: none !important; }
   #introMine:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
   #introMine, #introAbout, #introGal { all: unset; cursor: pointer; white-space: nowrap; color: inherit; font: 400 clamp(12px, 1vw, 16px)/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em;
     border: 1.5px solid currentColor; border-radius: 999px; padding: 8px 14px; }
@@ -255,7 +255,7 @@
   .fw.pop { pointer-events: none; transition: transform .28s ease-out, opacity .28s ease-out; opacity: 0; }
   .burst { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #000; pointer-events: none; transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .45s ease-out; }
   #about { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(188, 248, 85, 0.85); padding: 16px; }
-  #aboutCard { max-width: 760px; background: #6C9DFF; color: #000; border-radius: 0; padding: 34px 32px 26px; font: 400 clamp(13px, 1.15vw, 18px)/1.6 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; max-height: 86vh; overflow-y: auto; }
+  #aboutCard { max-width: 760px; background: #A8E5FF; color: #000; border-radius: 0; padding: 34px 32px 26px; font: 400 clamp(13px, 1.15vw, 18px)/1.6 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; max-height: 86vh; overflow-y: auto; }
   #aboutText p { margin: 0 0 1.2em; }
   #aboutClose { all: unset; cursor: pointer; border: 1.5px solid #000; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; }
   #aboutClose:focus-visible, #introAbout:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
@@ -298,11 +298,11 @@
 <p id="nvKind"><button type="button" data-l="ko" class="on">kor</button> / <button type="button" data-l="en">eng</button></p>
 <div id="intro">
   <div id="introCard">
-    <div id="introNav"><button id="introMine" type="button" hidden>My Jelly</button><a id="introGal" href="?view=gallery">Into IA</a></div>
+    <div id="introNav"><button id="introMine" type="button" hidden>My Jelly</button><a id="introGal" href="?view=gallery" hidden>Into IA</a></div>
     <button id="introAbout" type="button">About</button>
     <canvas id="introWater" aria-hidden="true"></canvas>
     <p id="readyQ">Are you ready to let go?</p>
-    <div id="introWords" aria-hidden="true"><span style="--x:.137;--y:.445">Are</span><span style="--x:.296;--y:.33">you</span><span style="--x:.308;--y:.419">ready</span><span style="--x:.442;--y:.322">to</span><span style="--x:.635;--y:.53">let</span><span style="--x:.748;--y:.62">go</span><span style="--x:.905;--y:.434">?</span></div>
+    <div id="introWords" aria-hidden="true"><span style="--x:.137;--y:.465">Are</span><span style="--x:.296;--y:.33">you</span><span style="--x:.308;--y:.419">ready</span><span style="--x:.442;--y:.322">to</span><span style="--x:.635;--y:.53">let</span><span style="--x:.748;--y:.62">go</span><span style="--x:.905;--y:.434">?</span></div>
     <button id="ready" type="button">Yes</button>
   </div>
 </div>
@@ -1931,7 +1931,10 @@ function intro() {
       }, 380);
     };
     const mine = document.getElementById("introMine");
-    if (mineRec()) { mine.hidden = false; mine.onclick = () => { RESUME = true; ready.click(); }; }
+    // My Jelly · Into IA: 온보딩 → 기억 떼기 → 모아 보기까지 한 번 겪고 첫 화면으로 돌아왔을 때만 보임
+    let seen = false; try { seen = localStorage.getItem("aml-seen") === "1"; } catch (e) {}
+    if (seen) document.getElementById("introGal").hidden = false;
+    if (seen && mineRec()) { mine.hidden = false; mine.onclick = () => { RESUME = true; ready.click(); }; }
     const POP_WORDS = false;   // 단어가 떠오르고 터지는 효과: 잠시 끔 (true로 바꾸면 다시 켜짐)
     ready.addEventListener("click", () => {
       if (POP_WORDS) return launch();
@@ -3400,6 +3403,7 @@ function musicOff() {
   if (musicMem()) musicSet(true); }   // 새로 열린 페이지에서도 켜 둔 상태 이어감
 async function openGallery() {
   galEl.hidden = false; galGrid.textContent = "";
+  try { if (mineRec()) localStorage.setItem("aml-seen", "1"); } catch (e) {}   // 내 젤리를 만들고 모아 보기까지 옴 → 다음 첫 화면부터 My Jelly · Into IA 보임
   const list = (await Store.list()).filter(r => r && r.layout && r.answers);
   document.getElementById("galEmpty").hidden = !!list.length;
   let THREE = null; try { THREE = await loadThree(); } catch (e) { THREE = null; }
