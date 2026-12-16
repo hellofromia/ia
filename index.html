@@ -29,6 +29,7 @@
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #ui { touch-action: none; cursor: crosshair; }
   video { display: none; }
+  #bgBtn { text-align: center; box-sizing: border-box; }
   #bgBtn, #backBtn { position: fixed; left: max(16px, 3.4vw); top: 3.5vh; z-index: 41;
     border: 1.5px solid #000; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,0.4); color: #000; cursor: pointer;
     font: 400 12px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.04em; }
@@ -138,8 +139,9 @@
   #novel .row { margin-top: 18px; align-items: flex-end; }
   /* 180: 모아 보기 → 분홍 원 Enter IA (다른 원 버튼과 같은 모양). 왼쪽 버튼 줄의 아래 끝에 맞춘 뒤 조금 위로 */
   #novel .row #nvGal { margin-left: auto; width: 92px; height: 92px; flex: 0 0 auto; border: 0; border-radius: 50%; padding: 0; background: #FF66D1; color: #000;
-    font: 400 12px/1.35 "OCRA", "OCR A Std", monospace; letter-spacing: 0.04em; white-space: pre; -webkit-text-stroke: 0; transform: translateY(-10px); transition: transform .25s; }
-  #novel .row #nvGal:hover { transform: translateY(-10px) scale(1.06); }
+    font: 400 12px/1.75 "OCRA", "OCR A Std", monospace; letter-spacing: 0.04em; white-space: pre; -webkit-text-stroke: 0; transform: translateY(-2px); transition: transform .25s; }   /* 184: 행간 넓게, 조금 아래로 */
+  #novel .row #nvGal:hover { transform: translateY(-2px) scale(1.06); }
+  #novel .row button:not(#nvGal) { margin-bottom: 22px; }   /* 184: 복사~닫기는 더 위로 */
   #novel.gal .row #nvGal { display: none; }
   @media (max-width: 700px) { #novel .row #nvGal { width: 74px; height: 74px; font-size: 10.5px; } }
   #novel.gal { z-index: 70; }
@@ -293,8 +295,8 @@
   body.lang-en #bgBtn, body.lang-en #backBtn { padding: calc(9px + 0.111em) 16px calc(9px - 0.111em); }
   #introCard { --ib-h2: calc(var(--ib-h) * 0.9); --ib-f2: calc(var(--ib-f) * 0.9); }
   body.lang-en #introCard #introMine, body.lang-en #introCard #introGal, body.lang-en #introCard > #introAbout { height: var(--ib-h2); font-size: var(--ib-f2); }
-  body:not(.lang-en) #introCard #introMine, body:not(.lang-en) #introCard #introGal, body:not(.lang-en) #introCard > #introAbout { height: calc(var(--ib-h2) * 1.2); font-size: calc(var(--ib-f2) * 1.2); padding-left: 1.2em; padding-right: 1.2em; }
-  body:not(.lang-en) #introCard #introMine { font-family: var(--font-btn); font-size: calc(var(--ib-f2) * 1.2 * var(--ko-k)); padding-top: 0; }
+  body:not(.lang-en) #introCard #introMine, body:not(.lang-en) #introCard #introGal, body:not(.lang-en) #introCard > #introAbout { height: var(--ib-h2); font-size: var(--ib-f2); padding-left: 1em; padding-right: 1em; }   /* 185: 세 버튼 작게 (eng와 같은 크기) */
+  body:not(.lang-en) #introCard #introMine { font-family: var(--font-btn); font-size: calc(var(--ib-f2) * var(--ko-k)); padding-top: 0; }
   body:not(.lang-en) #aboutClose { font: 400 calc(15.6px * var(--ko-k))/1 var(--font-btn); padding: calc(9.6px + 15.6px * (1 - var(--ko-k)) / 2) 19.2px; }
   body:not(.lang-en) #askRow #askNext, body:not(.lang-en) #askFin #askStart { font-family: var(--font-btn) !important; font-size: calc(15.6px * var(--ko-k)); padding: calc(12px + 15.6px * (1 - var(--ko-k)) / 2) 21.6px; }
   body:not(.lang-en) #askBack, body:not(.lang-en) #askNo { font: 400 calc(15.6px * var(--ko-k))/1 var(--font-btn); }
@@ -349,7 +351,7 @@
   ::selection { color: #E60070; background: #54164A; }
   #aboutCard { max-width: 760px; background: #A8E5FF; color: #000; border-radius: 0; padding: 34px 32px 26px; font: 400 clamp(13px, 1.15vw, 18px)/1.6 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; max-height: 86vh; overflow-y: auto; }
   .aboutText p { margin: 0 0 1.2em; font-family: "IosevkaTSL", var(--font); letter-spacing: 0; line-height: 1.7; }   /* 본문은 소설창 글꼴 */
-  .aboutText[lang=ko] p, .aboutText[lang=ko] h2 { word-break: keep-all; }
+  .aboutText[lang=ko] p, .aboutText[lang=ko] h2 { word-break: keep-all; font-family: var(--font); }   /* 186: 한글은 넣어 둔 한글 서체 (SM JGothic10 Std) */
   @media (max-width: 700px) { .aboutText h2 { font-size: 1.5em; } }
   .aboutText[lang=en] p { font-family: "IosevkaTSLX", var(--font); line-height: 1.66; }
   .aboutText h2 { font: 400 1.9em/1.15 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; margin: 0 0 0.9em; }   /* 제목은 소설창 제목처럼 */
@@ -493,7 +495,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v160";
+const APP_VER = "v161";
 if (/github\.io$/.test(location.hostname)) (async () => { try {
   const t = await (await fetch(location.pathname + "?ver=" + Date.now(), { cache: "no-store" })).text(), m = t.match(/const APP_VER = "(v\d+)"/);
   if (m && m[1] !== APP_VER && !sessionStorage.getItem("aml-up-" + m[1])) { sessionStorage.setItem("aml-up-" + m[1], "1"); await fetch(location.href, { cache: "reload" }); location.reload(); }
@@ -1740,7 +1742,9 @@ function pickLowKind() { let pk = []; try { pk = (JSON.parse(localStorage.getIte
   const pool = [1, 2, 4, 5, 6, 8, 9, 10, 11, ...pk, ...pk]; return pool[Math.random() * pool.length | 0]; }   // 여러 종류 + mongswel·modi 종류는 두 배로 자주
 let RESUME = false;
 { const bb = document.getElementById("bgBtn");
-  const sync = () => { bb.setAttribute("aria-pressed", BG.on ? "true" : "false"); bb.textContent = (document.body.classList.contains("lang-en") ? (BG.on ? "Background: color" : "Background: camera") : (BG.on ? "배경: 색" : "배경: 카메라")); try { localStorage.setItem("aml-bg", BG.on ? "1" : "0"); } catch (e) {} };
+  const sync = () => { bb.setAttribute("aria-pressed", BG.on ? "true" : "false"); const en = document.body.classList.contains("lang-en"), L2 = en ? ["Solid", "Camera"] : ["단색", "카메라"];   // 182
+    bb.style.minWidth = ""; let w = 0; for (const t of L2) { bb.textContent = t; w = Math.max(w, bb.offsetWidth); }   // 183: 긴 쪽(카메라)에 맞춘 너비로 고정
+    if (w) bb.style.minWidth = w + "px"; bb.textContent = BG.on ? L2[0] : L2[1]; try { localStorage.setItem("aml-bg", BG.on ? "1" : "0"); } catch (e) {} };
   if (PHONE_BG) { bb.hidden = true; bb.style.display = "none"; }
   bb.addEventListener("click", () => { if (PHONE_BG) return; BG.on = !BG.on; sync(); });
   addEventListener("keydown", e => { if ((e.key === "b" || e.key === "B") && !(e.target.closest && e.target.closest("input, textarea")) && !document.getElementById("gallery").offsetParent && !PHONE_BG) { BG.on = !BG.on; sync(); } });
