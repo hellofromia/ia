@@ -135,7 +135,13 @@
     padding: 7px 14px; font: 500 12px/1 var(--font); cursor: pointer;
   }
   #novel .row button:active { background: rgba(0, 0, 0, 0.08); }
-  #novel .row { margin-top: 18px; }
+  #novel .row { margin-top: 18px; align-items: flex-end; }
+  /* 180: 모아 보기 → 분홍 원 Enter IA (다른 원 버튼과 같은 모양). 왼쪽 버튼 줄의 아래 끝에 맞춘 뒤 조금 위로 */
+  #novel .row #nvGal { margin-left: auto; width: 92px; height: 92px; flex: 0 0 auto; border: 0; border-radius: 50%; padding: 0; background: #FF66D1; color: #000;
+    font: 400 12px/1.35 "OCRA", "OCR A Std", monospace; letter-spacing: 0.04em; white-space: pre; -webkit-text-stroke: 0; transform: translateY(-10px); transition: transform .25s; }
+  #novel .row #nvGal:hover { transform: translateY(-10px) scale(1.06); }
+  #novel.gal .row #nvGal { display: none; }
+  @media (max-width: 700px) { #novel .row #nvGal { width: 74px; height: 74px; font-size: 10.5px; } }
   #novel.gal { z-index: 70; }
   #novel #nvClose, #novel #nvGal { }
   #novel.gal #nvAgain, #novel.gal #nvGal { display: none; }
@@ -167,6 +173,26 @@
   #ask input:focus-visible { outline: none; }
   #askMsg { font: 400 12px/1.4 var(--font); min-height: 1.4em; margin: 4px 0 0; }
   #askFin { display: none; }
+  /* 176·177: 다 만들어지면 카드 대신 Almost Done과 같은 글자로 안내 (아이콘은 주사위와 같은 선 그림). 첫 기억을 떼거나 12초가 지나면 사라짐 */
+  #readyGuide { position: fixed; left: calc(max(16px, 3.4vw) + 11px); top: calc(3.5vh + 72px); z-index: 40; pointer-events: none; color: #000; transition: opacity .8s ease; max-width: 340px; }
+  body.lang-en #readyGuide { max-width: 520px; }
+  #readyGuide.out { opacity: 0; }
+  #readyGuide p { margin: 0; }
+  #readyGuide .rgT { font: 400 calc(28px / var(--ko-k))/1.1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; margin-bottom: 18px; }
+  #readyGuide .rgB { font: 400 calc(18px / var(--ko-k))/1.5 "OCRA", "OCR A Std", monospace; }
+  body:not(.lang-en) #readyGuide .rgT { font: 400 28px/1.1 var(--font-btn); -webkit-text-stroke: 0.02em currentColor; }
+  body:not(.lang-en) #readyGuide .rgB { font: 400 18px/1.55 var(--font-btn); }
+  #readyGuide .ko, #handHint .ko, body:not(.lang-en) #readyGuide .en, body:not(.lang-en) #handHint .en { display: none; }
+  body:not(.lang-en) #readyGuide .ko, body:not(.lang-en) #handHint .ko { display: inline; }
+  /* 손 안내: 가운데 아래, 이전 버튼과 같은 줄. 모아 보기의 WASD 키(17px)보다 조금 크게. 기억을 떼는 동안 계속 보임 */
+  #handHint { position: fixed; left: 50%; bottom: calc(5vh + 10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 6; display: flex; gap: 26px; pointer-events: none; color: #000; white-space: nowrap; }
+  #handHint .hh { display: inline-flex; align-items: center; gap: 9px; font: 400 14px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.02em; }
+  body:not(.lang-en) #handHint .hh { font: 400 calc(14px * var(--ko-k) * 1.15)/1 var(--font-btn); -webkit-text-stroke: 0.02em currentColor; }
+  #handHint .hb { width: 20px; height: 20px; box-sizing: border-box; border: 1.1px solid #000; display: inline-flex; align-items: center; justify-content: center; }
+  #handHint .hb svg { width: 11px; height: 13px; }
+  body:has(#intro) #handHint, body:has(#gallery:not([hidden])) #handHint { display: none !important; }
+  @media (max-width: 700px) { #readyGuide { left: 21px; top: calc(66px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 42px); } #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgB { font-size: 15px; }
+    #handHint { bottom: calc(5vh + 54px + env(safe-area-inset-bottom, 0px)); gap: 16px; } }
   #ask.fin #askMain { display: none; }
   #ask.fin #askFin { display: block; }
   #askFin h2 { font: 400 30px/1.1 "OCRA", "OCR A Std", monospace; margin: 18px 0 10px; }
@@ -195,7 +221,7 @@
   #gallery.world { overflow: hidden; padding: 0; }
   #gallery.world #galWorld { display: block; position: absolute; inset: 0; }
   #gallery.world #galWorld canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; touch-action: none; }
-  #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: auto; bottom: 5vh; margin: 0; pointer-events: none; justify-content: flex-end; }   /* Close: 오른쪽 아래 */
+  #gallery #galHead, #gallery.world #galHead { position: absolute; left: 4vw; right: 4vw; top: auto; bottom: 5vh; margin: 0; pointer-events: none; justify-content: flex-end; }   /* 179: 새로고침해도 처음부터 오른쪽 아래 */   /* Close: 오른쪽 아래 */
   #gallery.world #galHead button { pointer-events: auto; }
   @media (hover: none) { #gallery.world #galHint { display: none !important; } }
   #gallery.world #galHint { display: flex; align-items: flex-end; gap: 14px; position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0; pointer-events: none; --kk: 17px; }
@@ -360,7 +386,7 @@
     #bgBtn, #backBtn { font-size: 10.5px; padding: 7px 12px; }
     #bgBtn { left: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); }
     body:has(#novel:not([hidden])) #bgBtn { display: none; }
-    #gallery.world #galHead { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+    #gallery #galHead, #gallery.world #galHead { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
     #gallery.world #galName { font-size: 22px; bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); }
     #galHead h2 { font-size: 30px; }
     #aboutCard { padding: 22px 20px 18px; font-size: 12.5px; }
@@ -429,6 +455,11 @@ my Life</span></button>
     <button id="askStart" type="button">Let go</button>
   </div>
 </div>
+<div id="readyGuide" hidden>
+  <p class="rgT"><span class="en">The jelly is ready!</span><span class="ko">젤리가 되었습니다!</span></p>
+  <p class="rgB"><span class="en">Look through your memories slowly, then pull off the parts of you that you want to, or can, let go of.</span><span class="ko">기억을 천천히 훑어보고, 지우고 싶거나 지워도 되는 나의 일부를 떼어내 보세요.</span></p>
+</div>
+<div id="handHint" hidden><span class="hh"><i class="hb"><svg viewBox="0 0 15 18" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.58 10.54V2.07a1.57 1.57 0 0 1 3.14 0v6.59"/><path d="M8.72 8.34a1.44 1.44 0 0 1 2.88 0v1.57"/><path d="M11.6 9.28a1.38 1.38 0 0 1 2.76 0v2.2c0 3.45-2.26 5.95-5.4 5.95h-1c-1.88 0-3.26-.88-4.26-2.26L.82 11.23a1.38 1.38 0 0 1 2.13-1.76l2.63 2.07"/></svg></i><span class="en">Browse memories</span><span class="ko">기억 훑어보기</span></span><span class="hh"><i class="hb"><svg viewBox="0 0 15 18" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.72 9.2V6.2C8.72 3.3 6.3 1.6 4.2 2.4C2.7 3 2.4 4.8 3.3 5.9L4.8 7.2"/><path d="M8.72 8.34a1.44 1.44 0 0 1 2.88 0v1.57"/><path d="M11.6 9.28a1.38 1.38 0 0 1 2.76 0v2.2c0 3.45-2.26 5.95-5.4 5.95h-1c-1.88 0-3.26-.88-4.26-2.26L1.3 11.4C.6 10.4.7 9.1 1.6 8.3l1.5-1.2a1.2 1.2 0 0 1 1.7.1"/></svg></i><span class="en">Pull off memories</span><span class="ko">기억 떼어내기</span></span></div>
 <div id="gallery" hidden>
   <div id="galWorld"></div>
   <div id="galHead"><button id="galClose" type="button">Close</button></div>
@@ -450,8 +481,9 @@ Off</span></button>
       <button id="nvCopy" type="button">복사</button>
       <button id="nvSave" type="button">txt로 저장</button>
       <button id="nvAgain" type="button" hidden>처음으로</button>
-      <button id="nvGal" type="button">모아 보기</button>
       <button id="nvClose" type="button">닫기</button>
+      <button id="nvGal" type="button" aria-label="Enter IA">Enter
+IA</button>
     </div>
   </article><div id="nvBar" aria-hidden="true"><i></i></div><button id="nvDown" type="button" aria-label="맨 아래로"><svg viewBox="0 0 24 34" aria-hidden="true"><path d="M12 1v30M2 21l10 10 10-10" fill="none" stroke="#000" stroke-width="1.6"/></svg></button></div>
 </div>
@@ -460,6 +492,12 @@ Off</span></button>
 const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demodebug";
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
+// 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
+const APP_VER = "v160";
+if (/github\.io$/.test(location.hostname)) (async () => { try {
+  const t = await (await fetch(location.pathname + "?ver=" + Date.now(), { cache: "no-store" })).text(), m = t.match(/const APP_VER = "(v\d+)"/);
+  if (m && m[1] !== APP_VER && !sessionStorage.getItem("aml-up-" + m[1])) { sessionStorage.setItem("aml-up-" + m[1], "1"); await fetch(location.href, { cache: "reload" }); location.reload(); }
+} catch (e) {} })();
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = "https://storage.googleapis.com/mediapipe-models";
 
@@ -2084,7 +2122,7 @@ const BTN_KO_EN = { "내 젤리": "My Jelly", "IA": "IA", "돌아가기": "Back"
   "txt로 저장": "Save as txt", "처음으로": "Start over", "모아 보기": "All Jellies" };
 const BTN_T = ko => document.body.classList.contains("lang-en") ? (BTN_KO_EN[ko] || ko) : ko;
 const BTN_IDS = { introMine: "내 젤리", introGal: "IA", aboutClose: "닫기", askBack: "이전", askNext: "다음", askStart: "놓아주기", galClose: "닫기",
-  nvCopy: "복사", nvSave: "txt로 저장", nvAgain: "처음으로", nvGal: "모아 보기", nvClose: "닫기", backBtn: "이전" };
+  nvCopy: "복사", nvSave: "txt로 저장", nvAgain: "처음으로", nvClose: "닫기", backBtn: "이전" };
 function applyBtnLang() {
   for (const id in BTN_IDS) { const b = document.getElementById(id); if (b) b.textContent = BTN_T(BTN_IDS[id]); }
   const no = document.getElementById("askNo"); if (no && no.textContent) { const ko = Object.keys(BTN_KO_EN).find(k => k === no.textContent || BTN_KO_EN[k] === no.textContent); if (ko) no.textContent = BTN_T(ko); }
@@ -2846,6 +2884,12 @@ async function generate(it) {
   if (it.state !== "idle") return;
   it.state = "busy"; const job = novelJob;
   if (!(AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN)) trLog("AI 소설 건너뜀", { mem: !!it.mem, left: it.left.length, url: !!SUPABASE_URL, down: Date.now() <= AI_DOWN });
+  if (galMode && it.mem) {   // 178: 모아 보기에서는 그 자리에서 쓰지 않음. 주인이 써 둔 소설이 있으면 그것, 없으면 틀 소설
+    const pre = NOVEL_CACHE.get(novelSig(it));
+    if (pre) { it.ai = pre; it.title = pre.title || it.name; it.llm = true; it.paras = aiParas(pre, keptSet(it)); it.note = ""; it.state = "done"; }
+    else fallbackFill(it);
+    if (curItem === it) paint(it); if (!pre) nvTranslate(); return;
+  }
   if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN) {
     const sg = novelSig(it), pre = NOVEL_CACHE.get(sg);
     it.aiBusy = true; it.paras = []; it.note = ""; if (curItem === it) paint(it);   // 쓰는 중이라는 글 없이 비워 둠
@@ -3022,10 +3066,11 @@ function weather(now, dt) {
     for (const s of WX.streaks) {
       s.y += s.v * dt; s.x += s.v * dt * tl;
       if (s.y >= 1) {   // 바닥에 닿으면 물이 튀고, 다시 위에서
-        if (t < RAIN_DUR - 1500 && Math.random() < 0.35) WX.splash.push({ x: s.x, t: 0, a: s.a, s: 0.6 + Math.random() * 0.7 });
+        if (false) WX.splash.push(   // 181: 바닥에서 튀는 물 없앰
+          { x: s.x, t: 0, a: s.a, s: 0.6 + Math.random() * 0.7 });
         s.y = -Math.random() * 0.15; s.x = Math.random() * 1.3 - 0.3;
       }
-      c.globalAlpha = Math.max(0, k) * s.a; c.lineWidth = 1.6;
+      c.globalAlpha = Math.max(0, k) * s.a; c.lineWidth = 3.4;   // 181: 빗줄기 두껍게
       c.beginPath(); c.moveTo((s.x - s.l * tl) * CW, (s.y - s.l) * CH); c.lineTo(s.x * CW, s.y * CH); c.stroke();
     }
     // 물 튀김: 바닥에서 작은 물방울 몇 개가 양옆 위로 튀었다 떨어지고, 납작한 고리가 퍼짐
@@ -3564,7 +3609,9 @@ function placeAlmost() { const a = document.getElementById("almost"); if (!a || 
 addEventListener("resize", placeAlmost);
 try { new ResizeObserver(placeAlmost).observe(askEl); } catch (e) {}
 (function almostLoop() { placeAlmost();
-  const bb = document.getElementById("backBtn"), want = BTN_T(ASK.active ? "돌아가기" : "이전"); if (bb && bb.textContent !== want) bb.textContent = want;   // 161: 온보딩에서는 '돌아가기'
+  const bb = document.getElementById("backBtn"), want = BTN_T(ASK.active ? "돌아가기" : "이전"); if (bb && bb.textContent !== want) bb.textContent = want;
+  const rg = document.getElementById("readyGuide"), hh = document.getElementById("handHint"); if (hh && !hh.hidden && ASK.active) hh.hidden = true;
+  if (rg && !rg.hidden && !rg.classList.contains("out") && (tornOnce || ASK.active || !novel.hidden || performance.now() - (rg._t || 0) > 12000)) { rg.classList.add("out"); setTimeout(() => { if (rg.classList.contains("out")) rg.hidden = true; }, 900); }   // 161: 온보딩에서는 '돌아가기'
   requestAnimationFrame(almostLoop); })();   // 카드가 늘어나거나 움직이는 동안에도 계속 따라감
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
@@ -3611,8 +3658,11 @@ function askFinish() {
   ASK.done = true; document.getElementById("almost").hidden = true;
   document.getElementById("askBar").style.width = "100%";
   askEl.classList.add("fin");
+  // 176·177: 카드와 Let go 버튼 없이 바로 기억 떼기로. 안내만 잠깐 띄움
+  askBegin(); const g = document.getElementById("readyGuide"); g.classList.remove("out"); g.hidden = false; g._t = performance.now();
 }
 function askBegin() {
+  document.getElementById("handHint").hidden = false;   // 기억을 떼는 동안 손 안내
   document.getElementById("almost").hidden = true;   // 다 굳은 젤리로 기억 떼기 시작 + 모아 보기에 저장
   ASK.active = false; askEl.hidden = true; stopped = false; stopBtn.hidden = false; setTimeout(() => schedulePrefetch(0), 0);
   ASK.rec = recordOf(); if (ASK.rec) Store[ASK.resume ? "update" : "create"](ASK.rec, ASK.token);
