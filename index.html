@@ -3741,22 +3741,56 @@ function jellyShapeRec(THREE, rec) {
   const span = (get, n) => { let a = -1, b = -1, c = 0; for (let k = 0; k < n; k++) if (get(k)) { if (a < 0) a = k; b = k; c++; } return c > n * 0.12 ? [a, b] : null; };
   const bot = span(x => bit0(x, sh0 - 1), sw0), lef = span(y => bit0(0, y), sh0), rig = span(y => bit0(sw0 - 1, y), sh0);
   const eb = bot ? Math.round((bot[1] - bot[0]) * (0.35 + rnd() * 0.4)) : 0, el = lef ? Math.round((lef[1] - lef[0]) * (0.3 + rnd() * 0.35)) : 0, er = rig ? Math.round((rig[1] - rig[0]) * (0.3 + rnd() * 0.35)) : 0;
-  const sw = sw0 + el + er, sh = sh0 + eb, sm = new Uint8Array(sw * sh), lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
-  for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[y * sw + x + el] = bit0(x, y);
-  const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
+  const lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
+  const V73 = /\bmodi\b|모디/i.test((rec.name || "") + " " + (rec.eng || ""));   // Modi: 12월 10일 오후 3시 42분 모양 그대로 (반원 덩어리로 이어 붙임, 위·옆 덩어리 없음)
+  const M = V73 ? 0 : Math.round(Math.max(sw0, sh0) * 0.32);   // 위·옆에 덩어리를 붙일 자리 (다 만든 뒤 잘라 냄)
+  let sw = sw0 + el + er + 2 * M, sh = sh0 + eb + M, sm = new Uint8Array(sw * sh), ox = el + M, oy = M;
+  for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[(y + oy) * sw + x + ox] = bit0(x, y);
   // 잘린 쪽(아래·왼쪽·오른쪽): 반원 덩어리로 메우지 않고, 잘린 줄의 덩어리마다 따로, 바로 안쪽 모양을 조금 비틀어 거울처럼 이어 가다 둥글게 끝남
   // → 기억을 뗀 구멍과 뜯긴 자리, 갈라진 다리가 그대로 이어져서 위아래(안팎)가 맞붙은 티가 나지 않음
   const extend = (n0, depth, get, put, seed) => {
     if (!depth) return; const q = rngOf(seed + (rec.id || rec.name)), runs = []; let a = -1;
     for (let x = 0; x <= n0; x++) { const on = x < n0 && get(x, 0); if (on && a < 0) a = x; if (!on && a >= 0) { if (runs.length && a - runs[runs.length - 1][1] <= 2) runs[runs.length - 1][1] = x - 1; else runs.push([a, x - 1]); a = -1; } }
     for (const [ra, rb] of runs) { const w = rb - ra + 1; if (w < 3) continue;
-      const len = Math.min(depth, Math.round(w * (0.3 + q() * 0.45))), cx = (ra + rb) / 2, shear = (q() - 0.5) * 0.5, sc = 0.9 + q() * 0.5, ph = q() * 6.28, amp = 0.5 + q() * 1.2;
+      const len = Math.min(depth, Math.round(w * (0.24 + q() * 0.36))), cx = (ra + rb) / 2, shear = (q() - 0.5) * 0.5, sc = 0.9 + q() * 0.5, ph = q() * 6.28, amp = 0.5 + q() * 1.2;
       for (let k = 1; k <= len; k++) { const t = k / (len + 1), hw = w / 2 * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.2))) * (1 + 0.08 * Math.sin(t * 6 + ph)), c = cx + shear * k, src = Math.round(k * sc);
         for (let x = Math.ceil(c - hw); x <= Math.floor(c + hw); x++) { const xs = Math.max(ra, Math.min(rb, Math.round(x - shear * k + amp * Math.sin(k * 0.3 + ph)))); if (get(xs, src)) put(x, k); } } } };
-  extend(sw0, eb, (x, d) => bit0(x, sh0 - 1 - Math.min(d, sh0 - 1)), (x, k) => { const X = x + el; if (X >= 0 && X < sw) sm[(sh0 - 1 + k) * sw + X] = 1; }, "extB");
-  extend(sh0, el, (y, d) => bit0(Math.min(d, sw0 - 1), y), (y, k) => { if (y >= 0 && y < sh && el - k >= 0) sm[y * sw + el - k] = 1; }, "extL");
-  extend(sh0, er, (y, d) => bit0(sw0 - 1 - Math.min(d, sw0 - 1), y), (y, k) => { const X = el + sw0 - 1 + k; if (y >= 0 && y < sh && X < sw) sm[y * sw + X] = 1; }, "extR");
-  if (bot && (el || er)) for (let k = 1; k <= eb; k++) for (let x = 0; x < sw; x++) if (sm[(sh0 - 1) * sw + x] && x < el + 2) sm[(sh0 - 1 + k) * sw + x] = sm[(sh0 - 1 + k) * sw + x] || 0;
+  const P = (x, y) => { if (x >= 0 && y >= 0 && x < sw && y < sh) sm[y * sw + x] = 1; };
+  if (V73) { const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
+    if (bot) for (let k = 1; k <= eb; k++) cap(k, eb + 1, bot[0] + el, bot[1] + el, (p, q) => { for (let x = Math.max(0, Math.ceil(p)); x <= Math.min(sw - 1, Math.floor(q)); x++) sm[(sh0 - 1 + k) * sw + x] = 1; });
+    if (lef) for (let k = 1; k <= el; k++) cap(k, el + 1, lef[0], lef[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el - k] = 1; });
+    if (rig) for (let k = 1; k <= er; k++) cap(k, er + 1, rig[0], rig[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el + sw0 - 1 + k] = 1; }); } else {
+  extend(sw0, eb, (x, d) => bit0(x, sh0 - 1 - Math.min(d, sh0 - 1)), (x, k) => P(x + ox, oy + sh0 - 1 + k), "extB");
+  extend(sh0, el, (y, d) => bit0(Math.min(d, sw0 - 1), y), (y, k) => P(ox - k, y + oy), "extL");
+  extend(sh0, er, (y, d) => bit0(sw0 - 1 - Math.min(d, sw0 - 1), y), (y, k) => P(ox + sw0 - 1 + k, y + oy), "extR");
+  // 위나 옆에도 한두 덩어리: 윤곽의 한 자리에서 바로 안쪽 모양을 비틀어 거울처럼 밖으로 이어 냄 (상상으로 붙인 몸이 아래에만 몰리지 않게). 얼굴 둘레는 피함
+  { const q = rngOf("lobe" + (rec.id || rec.name)), at = (x, y) => x >= 0 && y >= 0 && x < sw && y < sh && sm[y * sw + x] === 1;
+    const fz = (rec.feat || []).map(f => [f.x * sw0 + ox, f.y * sh0 + oy, Math.max(f.rx * sw0, f.ry * sh0) * 3 + 3]), R = 4, cand = [];
+    for (let y = oy + 2; y < oy + sh0 - 3; y++) for (let x = ox + 2; x < ox + sw0 - 2; x++) {
+      if (!at(x, y) || (at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1))) continue;
+      if (fz.some(([fx, fy, fr]) => (x - fx) ** 2 + (y - fy) ** 2 < fr * fr)) continue;
+      let nx = 0, ny = 0; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (!at(x + dx, y + dy)) { nx += dx; ny += dy; }
+      const nl = Math.hypot(nx, ny); if (nl < 1) continue; nx /= nl; ny /= nl; if (ny > 0.35) continue;   // 아래를 보는 윤곽은 빼고 위·옆만
+      let th = 0; while (th < 40 && at(Math.round(x - nx * (th + 1)), Math.round(y - ny * (th + 1)))) th++; if (th < 4) continue;
+      cand.push([x, y, nx, ny, th]); }
+    const nL = cand.length ? 1 + Math.floor(q() * 2) : 0, used = [];
+    for (let l = 0; l < nL; l++) { let c = null; for (let tr = 0; tr < 30 && !c; tr++) { const t = cand[Math.floor(q() * cand.length)]; if (used.every(u => (u[0] - t[0]) ** 2 + (u[1] - t[1]) ** 2 > (u[4] + t[4]) ** 2)) c = t; } if (!c) break; used.push(c);
+      const [px, py, nx, ny, th] = c, tx = -ny, ty = nx, w = Math.max(4, Math.min(th * 1.6, Math.max(sw0, sh0) * 0.35)), len = Math.round(w * (0.35 + q() * 0.4)), sc = 0.9 + q() * 0.4, shear = (q() - 0.5) * 0.5, ph = q() * 6.28, amp = 0.5 + q();
+      const snap = sm.slice(), src = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < sw && y < sh && snap[y * sw + x] === 1; };
+      for (let k = 0.5; k <= len; k += 0.5) { const t = k / (len + 1), hw = w / 2 * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.2))) * (1 + 0.08 * Math.sin(t * 6 + ph));
+        for (let u = -hw; u <= hw; u += 0.5) { const s2 = u + shear * k, X = px + nx * k + tx * s2, Y = py + ny * k + ty * s2, uu = u + amp * Math.sin(k * 0.3 + ph);
+          if (src(px - nx * k * sc + tx * uu, py - ny * k * sc + ty * uu)) P(Math.round(X), Math.round(Y)); } } } }
+  }
+  // 작은 조각은 없앰: 가장 큰 덩어리의 5%보다 작은 떨어진 조각
+  if (!V73) { const lab = new Int32Array(sw * sh).fill(-1), area = []; let big = 0;
+    for (let i0 = 0; i0 < sw * sh; i0++) { if (!sm[i0] || lab[i0] >= 0) continue; const id = area.length, st = [i0]; lab[i0] = id; let A = 0;
+      while (st.length) { const i = st.pop(), x = i % sw, y = (i / sw) | 0; A++; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= sw || yy >= sh) continue; const k = yy * sw + xx; if (sm[k] && lab[k] < 0) { lab[k] = id; st.push(k); } } }
+      area.push(A); big = Math.max(big, A); }
+    for (let i = 0; i < sw * sh; i++) if (sm[i] && area[lab[i]] < big * 0.05) sm[i] = 0; }
+  // 빈 여백 잘라 냄
+  if (!V73) { let x0 = sw, x1 = -1, y0 = sh, y1 = -1; for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (sm[y * sw + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const nw = x1 - x0 + 1, nh = y1 - y0 + 1, ns = new Uint8Array(nw * nh); for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) ns[y * nw + x] = sm[(y + y0) * sw + x + x0];
+    sm = ns; sw = nw; sh = nh; ox -= x0; oy -= y0; }
   const bit = (x, y) => (x < 0 || y < 0 || x >= sw || y >= sh) ? 0 : sm[y * sw + x];
   // 격자: 긴 쪽 130칸, 가장자리에 여백
   const PAD = 0.08, L = 130, gw = Math.round(L * (sw / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2, gh = Math.round(L * (sh / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2;
@@ -3781,11 +3815,12 @@ function jellyShapeRec(THREE, rec) {
   const E = 1.2, Wd = 2 * E * gw / Math.max(gw, gh), Hd = 2 * E * gh / Math.max(gw, gh);   // 긴 쪽 2.4
   const cell = Wd / gw, K = cell * (0.75 + (1 - hd) * 0.45), M0 = 0.5;   // 두께: 말랑할수록 통통
   // ① 금: 거리의 꼭대기(몸 한가운데 능선)만 둥글게 흐림. 가장자리 4칸 안쪽은 그대로 둬서 윤곽 근처 질감은 남김
-  const dB = boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 2), gw, gh, 2), gw, gh, 1), dh = new Float32Array(din.length); let Dh = 1;
+  const BR = Dm > 14 ? [3, 3, 2] : [2, 2, 1], dB = boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, BR[0]), gw, gh, BR[1]), gw, gh, BR[2]),   // 빵빵한 몸일수록 능선 계단이 주름·금으로 보여 더 흐림
+    dh = new Float32Array(din.length); let Dh = 1;
   for (let i = 0; i < dh.length; i++) { if (!inside[i]) continue; const t = Math.max(0, Math.min(1, (din[i] - 3) / 3)), b = Math.min(din[i], dB[i]); dh[i] = din[i] * (1 - t) + b * t; Dh = Math.max(Dh, dh[i]); }
   const hOf = i => { if (!inside[i]) return 0; const d = Math.max(0, dh[i] - M0), q = Math.min(1, d / 3), sm = q * q * (3 - 2 * q); return K * Math.sqrt(Math.max(0, d * (2 * (Dh - M0) - d))) * (0.35 + 0.65 * sm); };   // 가장자리가 한 칸에서 수직으로 솟지 않게 (이음매 틈 방지)
-  const sx = el, sy0 = 0, fw = sw, fh = sh;   // 눈코입 자리: 원래 모양 안의 비율 → 늘린 모양 안의 비율
-  const feat = (rec.feat || []).map(f => { const fx = (f.x * sw0 + el) / sw, fy = (f.y * sh0) / sh, rx = f.rx * sw0 / sw, ry = f.ry * sh0 / sh;
+  const sx = ox, sy0 = oy, fw = sw, fh = sh;   // 눈코입 자리: 원래 모양 안의 비율 → 늘린 모양 안의 비율
+  const feat = (rec.feat || []).map(f => { const fx = (f.x * sw0 + ox) / sw, fy = (f.y * sh0 + oy) / sh, rx = f.rx * sw0 / sw, ry = f.ry * sh0 / sh;
     return { ...f, cx: ((fx + PAD) / (1 + 2 * PAD)) * Wd - Wd / 2, cy: Hd / 2 - ((fy + PAD) / (1 + 2 * PAD)) * Hd, Rx: rx / (1 + 2 * PAD) * Wd, Ry: ry / (1 + 2 * PAD) * Hd }; });
   const geo = new THREE.PlaneGeometry(Wd, Hd, gw - 1, gh - 1), pos = geo.attributes.position, n = gw * gh;
   const hs = new Float32Array(n), hf = new Float32Array(n), cols = new Float32Array(n * 3), bcols = new Float32Array(n * 3), wmap = new Float32Array(n);
@@ -3796,7 +3831,7 @@ function jellyShapeRec(THREE, rec) {
   const cS = (() => { const c = new THREE.Color(`rgb(${pal.c1})`), h = {}; c.getHSL(h); c.setHSL(h.h, Math.max(h.s, 0.72), Math.min(h.l, 0.72)); return c.convertSRGBToLinear(); })();
   const soft = c => c.lerp(white, 0.78);   // 몸 색 그라데이션을 입힐 때: 바탕은 거의 흰색(젤리 색이 살짝만)
   const LX = new Float32Array(n), LY = new Float32Array(n);   // 눈코입 방울마다 다른 쪽으로 기울어 솟음 (모두 정면을 보지 않게)
-  { const lq = rngOf("fl" + (rec.id || rec.name)); feat.forEach(f => { const a = lq() * 6.283, m = 0.35 + lq() * 0.6; f.lean = [Math.cos(a) * m, Math.sin(a) * m]; }); }
+  { const lq = rngOf("fl" + (rec.id || rec.name)); feat.forEach(f => { const a = lq() * 6.283, m = V73 ? 0 : 0.35 + lq() * 0.6; f.lean = [Math.cos(a) * m, Math.sin(a) * m]; }); }
   for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
     const i = iy * gw + ix, edge = inside[i] ? Math.min(1, din[i] / 4) : 0;
     const h = hOf(i);
@@ -3840,10 +3875,22 @@ function jellyShapeRec(THREE, rec) {
     else if (q.length === 3) { IF.push(fi[q[0]], fi[q[1]], fi[q[2]]); IB.push(bi[q[0]], bi[q[2]], bi[q[1]]); }
   }
   const IX = IF.concat(IB);
+  // ③ 금: 앞뒤가 만나는 윤곽선이 격자 계단 때문에 톱니로 꺾여 어두운 금처럼 보이던 것 → 윤곽선 점끼리만 윤곽을 따라 고르게 (솟은 이음매 모양은 그대로)
+  const NV = PS.length / 3, rimV = new Uint8Array(NV), nbR = Array.from({ length: NV }, () => new Set());
+  for (let k = 0; k < n; k++) if (fi[k] >= 0 && fi[k] === bi[k]) rimV[fi[k]] = 1;
+  for (let t = 0; t < IX.length; t += 3) { const v = [IX[t], IX[t + 1], IX[t + 2]]; for (let a = 0; a < 3; a++) { const p = v[a], q = v[(a + 1) % 3]; if (rimV[p] && rimV[q]) { nbR[p].add(q); nbR[q].add(p); } } }
+  for (let it = 0; it < 10; it++) { const P0 = PS.slice(); for (let v = 0; v < NV; v++) { if (!rimV[v] || nbR[v].size < 2) continue; let sx = 0, sy = 0; for (const u of nbR[v]) { sx += P0[u * 3]; sy += P0[u * 3 + 1]; } PS[v * 3] = P0[v * 3] * 0.5 + sx / nbR[v].size * 0.5; PS[v * 3 + 1] = P0[v * 3 + 1] * 0.5 + sy / nbR[v].size * 0.5; } }
+  for (let v = 0; v < NV; v++) if (rimV[v]) { UV[v * 2] = (PS[v * 3] + Wd / 2) / Wd; UV[v * 2 + 1] = (PS[v * 3 + 1] + Hd / 2) / Hd; }
   geo.dispose();
   const body = new THREE.BufferGeometry();
   body.setAttribute("position", new THREE.Float32BufferAttribute(PS, 3)); body.setAttribute("color", new THREE.Float32BufferAttribute(CS, 3)); body.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2));
-  body.setIndex(IX); body.computeVertexNormals(); body.addGroup(0, IF.length, 0); body.addGroup(IF.length, IB.length, 1);
+  body.setIndex(IX); body.computeVertexNormals();
+  { // 윤곽선과 바로 옆 점의 빛 반사만 이웃과 몇 번 평균: 남은 작은 톱니가 어두운 선으로 드러나지 않게
+    const N = body.attributes.normal.array, band = rimV.slice(), nbA = Array.from({ length: NV }, () => new Set());
+    for (let t = 0; t < IX.length; t += 3) { const v = [IX[t], IX[t + 1], IX[t + 2]]; if (v.some(x => rimV[x])) v.forEach(x => band[x] = 1); }
+    for (let t = 0; t < IX.length; t += 3) { const v = [IX[t], IX[t + 1], IX[t + 2]]; for (const a of v) if (band[a]) for (const b of v) if (b !== a) nbA[a].add(b); }
+    for (let it = 0; it < 4; it++) { const N0 = N.slice(); for (let v = 0; v < NV; v++) { if (!band[v]) continue; let x = N0[v * 3], y = N0[v * 3 + 1], z = N0[v * 3 + 2]; for (const u of nbA[v]) { x += N0[u * 3]; y += N0[u * 3 + 1]; z += N0[u * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; N[v * 3] = x / l; N[v * 3 + 1] = y / l; N[v * 3 + 2] = z / l; } }
+    body.attributes.normal.needsUpdate = true; } body.addGroup(0, IF.length, 0); body.addGroup(IF.length, IB.length, 1);
   const fmat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18 + hd * 0.3, metalness: 0, clearcoat: 1 - hd * 0.5, clearcoatRoughness: 0.06 + hd * 0.2, envMapIntensity: 1.1 });
   const bmat = fmat.clone(), grp = new THREE.Group(), front = new THREE.Mesh(body, hasGrad ? [fmat, bmat] : fmat);
   if (hasFace || hasGrad) {   // 앞면: 몸 색 그라데이션 + 눈코입 자리의 얼굴 조각. 뒷면: 그라데이션만
@@ -3858,13 +3905,13 @@ function jellyShapeRec(THREE, rec) {
       const bc = document.createElement("canvas"); bc.width = mc.width; bc.height = mc.height; const bgc = bc.getContext("2d");
       const btex = new THREE.CanvasTexture(bc); btex.encoding = THREE.sRGBEncoding; bmat.map = btex; bmat.needsUpdate = true;
       const im = new Image(); im.onload = () => {
-        const u0 = (el / sw + PAD) / (1 + 2 * PAD), u1 = ((el + sw0) / sw + PAD) / (1 + 2 * PAD), v0 = PAD / (1 + 2 * PAD), v1 = (sh0 / sh + PAD) / (1 + 2 * PAD);
+        const u0 = (ox / sw + PAD) / (1 + 2 * PAD), u1 = ((ox + sw0) / sw + PAD) / (1 + 2 * PAD), v0 = (oy / sh + PAD) / (1 + 2 * PAD), v1 = ((oy + sh0) / sh + PAD) / (1 + 2 * PAD);
         // 원래 몸 부분은 그대로, 상상으로 이어 붙인 자리는 가장자리 색이 끊김 없이 번지다가 몸의 평균색으로 녹아듦
         const S = 32, sc = document.createElement("canvas"); sc.width = sc.height = S; const sg = sc.getContext("2d"); sg.drawImage(im, 0, 0, S, S);
         const sd = sg.getImageData(0, 0, S, S).data;
         // 그라데이션 사진에는 몸 바깥(방 배경)도 찍혀 있어 윤곽선을 따라 어두운 톱니 금이 생겼음 → 몸 안쪽 색만 남기고, 바깥 칸은 안쪽 색을 번져 채움
         { let ok = new Uint8Array(S * S);
-          for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const x = Math.min(sw - 1, Math.floor(el + (a + 0.5) / S * sw0)), y = Math.min(sh0 - 1, Math.floor((b + 0.5) / S * sh0)); ok[b * S + a] = sm[y * sw + x] ? 1 : 0; }
+          for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const x = Math.min(sw - 1, Math.floor(ox + (a + 0.5) / S * sw0)), y = Math.min(sh - 1, Math.floor(oy + (b + 0.5) / S * sh0)); ok[b * S + a] = sm[y * sw + x] ? 1 : 0; }
           const er = new Uint8Array(S * S);   // 한 칸 깎아서 윤곽 바로 위의 섞인 색도 버림
           for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { let all = ok[b * S + a]; for (let dy = -1; dy <= 1 && all; dy++) for (let dx = -1; dx <= 1 && all; dx++) { const aa = a + dx, bb = b + dy; if (aa >= 0 && bb >= 0 && aa < S && bb < S && !ok[bb * S + aa]) all = 0; } er[b * S + a] = all; }
           if (er.some(Boolean)) ok = er;
