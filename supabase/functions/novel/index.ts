@@ -91,6 +91,8 @@ ${STYLE}
 
 [분량과 출력]
 - ${en ? "Write in natural English, about 180 to 280 words" : "700~1,000자"}, 4~7문단 (짧게. 빨리 읽히게)
+- 형식과 대사 쓰는 법의 예 (내용은 따라 하지 않는다):
+{"title": "건조기 7번", "paras": [[{"t": "빨래방 '하얀양말'은 밤 열한 시가 넘으면 주인이 없었다.", "k": []}, {"t": "아르바이트를 마치고 오면 늘 이 시간이었다.", "k": ["days"]}], [{"t": "\"어, 너 맞지? 진짜 오랜만이다.\"", "k": []}, {"t": "남자가 나를 뭐라고 불렀는데, 건조기 소리에 섞여 귀에 걸리지 않았다.", "k": []}, {"t": "나는 고개만 끄덕였다.", "k": []}, {"t": "\"나 기억 안 나? 놀이터 옆 동.\"", "k": []}, {"t": "\"아, 네.\"", "k": []}]]}
 - JSON만 출력한다. 다른 말은 쓰지 않는다:
 {"title": "제목", "paras": [[{"t": "문장", "k": ["이 문장에 쓴 기억 키"]}]]}
 - 문장마다 그 문장에 쓴 남은 기억의 키를 k에 넣는다 (위 목록의 키만, 이름을 쓰면 "name"). 기억을 쓰지 않은 문장과 빈자리를 건드리는 문장은 "k": [] 로 둔다.`;
@@ -130,7 +132,10 @@ Deno.serve(async (req) => {
     const out = JSON.parse(m[0]);
     if (!out || !Array.isArray(out.paras)) return json({ error: "shape" }, 502);
     const paras = out.paras.map((p: unknown) => (Array.isArray(p) ? p : [p]).map((u: { t?: string; k?: string[] } | string) => typeof u === "string" ? { t: u, k: [] } : { t: String(u.t || ""), k: Array.isArray(u.k) ? u.k.map(String) : [] }).filter((u: { t: string }) => u.t));
-    const res = { title: String(out.title || ""), paras };
+    // 모른다는 걸 말로 풀어 버린 문장은 뺌 (빈자리는 반응으로만 보여 줘야 해서)
+    const BAN = /생소|낯설|낯선 (말|문장)|의미를 (찾|알)|이해할 수|이해하지 못|알아들을 수|알아듣지 못|무슨 말인지|기억(이|나지)|잊어버|망각/;
+    const kept2 = paras.map((p: { t: string }[]) => p.filter((u) => !BAN.test(u.t))).filter((p: unknown[]) => p.length);
+    const res = { title: String(out.title || ""), paras: kept2.length ? kept2 : paras };
     if (body.id !== "local") try { await sb.from("novels").upsert({ sig, title: res.title, paras: res.paras }, { onConflict: "sig" }); } catch (_) { /* 저장이 안 돼도 소설은 돌려줌 */ }
     return json(res);
   } catch (e) {
