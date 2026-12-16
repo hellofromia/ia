@@ -29,9 +29,11 @@
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #ui { touch-action: none; cursor: crosshair; }
   video { display: none; }
-  #bgBtn { position: fixed; left: calc(3.5vw + env(safe-area-inset-left, 0px)); bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); z-index: 5;
+  #bgBtn, #backBtn { position: fixed; left: max(16px, 3.4vw); top: 7vh; z-index: 41;
     border: 1.5px solid #000; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,0.4); color: #000; cursor: pointer;
     font: 400 12px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.04em; }
+  #backBtn { top: auto; bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); left: calc(3.5vw + env(safe-area-inset-left, 0px)); z-index: 5; }   /* 이전: 왼쪽 아래 (예전 Background 자리) */
+  body:has(#intro) #backBtn, body:has(#novel:not([hidden])) #backBtn, body:has(#gallery:not([hidden])) #backBtn { display: none; }
   #bgBtn[aria-pressed="true"] { background: #000; color: #fff; }
   #bgBtn:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
   #stop {
@@ -133,7 +135,7 @@
   #novel #nvClose, #novel #nvGal { }
   #novel.gal #nvAgain, #novel.gal #nvGal { display: none; }
   /* 질문 하나씩 */
-  #ask { position: fixed; left: max(16px, 3.4vw); top: 7vh; z-index: 40; width: min(430px, calc(100vw - 32px)); max-height: 86vh; overflow-y: auto;
+  #ask { position: fixed; left: max(16px, 3.4vw); top: calc(7vh + 48px); z-index: 40;   /* Background 버튼이 카드 위에 */ width: min(430px, calc(100vw - 32px)); max-height: 86vh; overflow-y: auto;
     background: #6C9DFF; color: #000; border-radius: 0; padding: 22px 22px 20px; box-sizing: border-box; font-family: var(--font); }
   #askTop { display: flex; align-items: center; gap: 12px; font: 400 12px/1 "OCRA", "OCR A Std", monospace; letter-spacing: 0.06em; }
   #askTrack { display: none; }
@@ -312,7 +314,7 @@
     #introCard { --ib-h: 32px; --ib-f: 12px; --ib-b: calc(4vh + env(safe-area-inset-bottom, 0px)); }
     #introCard #ready { bottom: calc(var(--ib-b) + 46px); height: 36px; width: 82px; font-size: 14px; }   /* 폰: Yes는 아래 줄 바로 위 */
     #introMine, #introAbout, #introGal { font-size: 12px; padding: 8px 13px; }
-    #ask { left: 10px; right: 10px; width: auto; top: calc(10px + env(safe-area-inset-top, 0px)); max-height: 46vh; padding: 16px 18px 14px; }
+    #ask { left: 10px; right: 10px; width: auto; top: calc(50px + env(safe-area-inset-top, 0px)); max-height: 46vh; padding: 16px 18px 14px; }
     #askQ { font-size: 18px; margin: 12px 0 2px; }
     #askForm { margin-top: 10px; }
     #askIn { font-size: 16px; }
@@ -327,7 +329,8 @@
     #nvDown { bottom: calc(30px + 14px + env(safe-area-inset-bottom, 0px)); right: 14px; }
     #stop { width: 74px; height: 74px; font-size: 10.5px; }
     #stop svg { width: 104px; height: 80px; }
-    #bgBtn { font-size: 10.5px; padding: 7px 12px; }
+    #bgBtn, #backBtn { font-size: 10.5px; padding: 7px 12px; }
+    #bgBtn { left: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); }
     body:has(#novel:not([hidden])) #bgBtn { display: none; }
     #gallery.world #galHead { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
     #gallery.world #galName { font-size: 22px; bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); }
@@ -361,6 +364,7 @@
 <button id="stop" type="button" aria-label="About My Life"><svg viewBox="0 0 129 100" aria-hidden="true"><defs><linearGradient id="blobg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9E7FFF"/><stop offset="0.21" stop-color="#FF5087"/><stop offset="0.45" stop-color="#FF7C51"/><stop offset="0.82" stop-color="#FF5C5E"/><stop offset="1" stop-color="#7440FF"/></linearGradient></defs><path id="bShape0" fill="#FF5C5E"/><path id="bShape1" fill="url(#blobg)" opacity="0"/></svg><span>About
 my Life</span></button>
 <button id="bgBtn" type="button" aria-pressed="false">Background: camera</button>
+<button id="backBtn" type="button">← Back</button>
 <div id="about" hidden role="dialog" aria-label="About">
   <div id="aboutCard">
     <div class="aboutText" lang="ko">
@@ -1670,11 +1674,11 @@ function pickLowKind() { let pk = []; try { pk = (JSON.parse(localStorage.getIte
   const pool = [1, 2, 4, 5, 6, 8, 9, 10, 11, ...pk, ...pk]; return pool[Math.random() * pool.length | 0]; }   // 여러 종류 + mongswel·modi 종류는 두 배로 자주
 let RESUME = false;
 { const bb = document.getElementById("bgBtn");
-  const sync = () => { bb.setAttribute("aria-pressed", BG.on ? "true" : "false"); bb.textContent = BG.on ? "Background: color" : "Background: camera"; try { localStorage.setItem("aml-bg", BG.on ? "1" : "0"); } catch (e) {} };
+  const sync = () => { bb.setAttribute("aria-pressed", BG.on ? "true" : "false"); bb.textContent = (document.body.classList.contains("lang-en") ? (BG.on ? "Background: color" : "Background: camera") : (BG.on ? "배경: 색" : "배경: 카메라")); try { localStorage.setItem("aml-bg", BG.on ? "1" : "0"); } catch (e) {} };
   if (PHONE_BG) { bb.hidden = true; bb.style.display = "none"; }
   bb.addEventListener("click", () => { if (PHONE_BG) return; BG.on = !BG.on; sync(); });
   addEventListener("keydown", e => { if ((e.key === "b" || e.key === "B") && !(e.target.closest && e.target.closest("input, textarea")) && !document.getElementById("gallery").offsetParent && !PHONE_BG) { BG.on = !BG.on; sync(); } });
-  sync(); }
+  sync(); window.__bgSync = sync; }
 function mineRec() {
   try { const m = JSON.parse(localStorage.getItem(MINE_KEY) || "null"); if (!m || !m.id) return null;
     const r = JSON.parse(localStorage.getItem("aml-jellies") || "[]").find(x => x && x.id === m.id);
@@ -2046,6 +2050,27 @@ function intro() {
 document.getElementById("nvKind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; window.__NVL = b.dataset.l; document.body.classList.toggle("lang-en", b.dataset.l === "en");
   document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x === b)); try { localStorage.setItem("aml-lang", b.dataset.l); } catch (err) {} });
 try { const l = localStorage.getItem("aml-lang"); if (l === "en" || l === "ko") { window.__NVL = l; document.body.classList.toggle("lang-en", l === "en"); document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x.dataset.l === l)); } } catch (err) {}
+// 버튼 글자는 첫 화면의 kor / eng를 따름 (색 원 버튼 Yes, About my Life, Music 은 그대로)
+const BTN_KO_EN = { "내 젤리": "My Jelly", "IA로 들어가기": "Into IA", "닫기": "Close", "이전": "Back", "← 이전": "← Back", "다음": "Next", "놓아주기": "Let go",
+  "잘 모르겠어요": "Not sure", "혼자 살아요": "I live alone", "말하고 싶지 않아요": "I'd rather not say", "복사": "Copy", "복사됨": "Copied", "선택됨. 직접 복사해 주세요": "Selected. Copy it yourself",
+  "txt로 저장": "Save as txt", "처음으로": "Start over", "모아 보기": "All Jellies" };
+const BTN_T = ko => document.body.classList.contains("lang-en") ? (BTN_KO_EN[ko] || ko) : ko;
+const BTN_IDS = { introMine: "내 젤리", introGal: "IA로 들어가기", aboutClose: "닫기", askBack: "이전", askNext: "다음", askStart: "놓아주기", galClose: "닫기",
+  nvCopy: "복사", nvSave: "txt로 저장", nvAgain: "처음으로", nvGal: "모아 보기", nvClose: "닫기", backBtn: "← 이전" };
+function applyBtnLang() {
+  for (const id in BTN_IDS) { const b = document.getElementById(id); if (b) b.textContent = BTN_T(BTN_IDS[id]); }
+  const no = document.getElementById("askNo"); if (no && no.textContent) { const ko = Object.keys(BTN_KO_EN).find(k => k === no.textContent || BTN_KO_EN[k] === no.textContent); if (ko) no.textContent = BTN_T(ko); }
+  if (window.__bgSync) window.__bgSync();
+}
+applyBtnLang();
+document.getElementById("nvKind").addEventListener("click", () => setTimeout(applyBtnLang, 0));
+// 이전: 지금 화면에서 한 단계 전으로. 질문 중이거나 기억을 떼는 중이면 첫 화면으로 (기억을 떼던 젤리는 저장해 두고, 첫 화면의 내 젤리로 이어 갈 수 있음)
+document.getElementById("backBtn").addEventListener("click", async () => {
+  const ab = document.getElementById("about"); if (ab && !ab.hidden) { ab.hidden = true; return; }
+  if (!novel.hidden) { document.getElementById("nvClose").click(); return; }
+  try { clearTimeout(saveT); if (ASK.rec && !ASK.active) { const r = recordOf(); if (r) { ASK.rec = r; await Promise.race([Store.update(r, ASK.token), new Promise(ok => setTimeout(ok, 2500))]); } } } catch (e) {}
+  const u = new URL(location.href); u.hash = ""; location.replace(u.toString());
+});
 // 색 고르기 도구: 주소 끝에 ?palette 를 붙이면 첫 화면 왼쪽 위에 나타남. 바탕·젤리·글자 색을 고르거나 스포이드로 찍으면 바로 바뀜
 if (new URLSearchParams(location.search).has("palette")) {
   const P = { ko: { bg: "#BCF855", jelly: "#8CDEC8", text: "#000000" }, en: { bg: "#63B2F1", jelly: "#FF1116", text: "#000000" } };
@@ -2859,9 +2884,9 @@ function popOut(sp) {   // 문장이 부풀었다가 터지며 사라짐 + 작�
   }, 420);
 }
 document.getElementById("nvCopy").addEventListener("click", async e => {
-  try { await navigator.clipboard.writeText(novelText); e.target.textContent = "복사됨"; }
-  catch (err) { const r = document.createRange(); r.selectNodeContents(nvBody); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); e.target.textContent = "선택됨. 직접 복사해 주세요"; }
-  setTimeout(() => e.target.textContent = "복사", 1600);
+  try { await navigator.clipboard.writeText(novelText); e.target.textContent = BTN_T("복사됨"); }
+  catch (err) { const r = document.createRange(); r.selectNodeContents(nvBody); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); e.target.textContent = BTN_T("선택됨. 직접 복사해 주세요"); }
+  setTimeout(() => e.target.textContent = BTN_T("복사"), 1600);
 });
 document.getElementById("nvSave").addEventListener("click", async () => {
   try { const dl = window.claude ? await window.claude.use("downloads") : null; if (dl) { await dl.save({ filename: novelFile + ".txt", data: novelText }); return; } } catch (e) { return; }
@@ -3459,7 +3484,7 @@ function askShow() {
         if (!last) setTimeout(step, 55 + n * 15); else { b.classList.remove("clk"); void b.offsetWidth; b.classList.add("clk"); b.disabled = false; inp.focus(); }
       }; step(); };
     ex.appendChild(b); }
-  el("askNo").hidden = !q.mem; el("askNo").textContent = q.noLabel || "잘 모르겠어요";
+  el("askNo").hidden = !q.mem; el("askNo").textContent = BTN_T(q.noLabel || "잘 모르겠어요");
   el("askBack").hidden = ASK.i === 0; el("askMsg").textContent = "";
   setTimeout(() => inp.focus({ preventScroll: true }), 30);
 }
