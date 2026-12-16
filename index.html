@@ -307,12 +307,13 @@
   @media (max-width: 700px) { body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font-size: calc(12.6px * var(--ko-k)); padding: calc(8.4px + 12.6px * (1 - var(--ko-k)) / 2) 14.4px; }
     body.lang-en #bgBtn, body.lang-en #backBtn { padding: calc(7px + 0.111em) 12px calc(7px - 0.111em); } }
   /* 188: 세로 폰 첫 화면. 젤리와 문장을 세로로 세워 화면을 채우고, ?·IA는 왼쪽 위, Yes는 아래 가운데 */
-  body.intro-v #introCard { --bw: 140vw; --bh: min(76vh, 250vw); }   /* 틀을 화면보다 넓게 잡아 젤리를 옆으로 통통하게 늘려 세로 화면을 채움 */
+  body.intro-v #introCard { --bw: 124vw; --bh: min(76vh, 250vw); }   /* 틀을 화면보다 넓게 잡아 젤리를 옆으로 통통하게 늘려 세로 화면을 채움 */
   body.intro-v #introWords { top: calc(48% - var(--bh) / 2); }
   body.intro-v #introWords span { left: calc((1 - var(--y)) * 100%); top: calc(var(--x) * 100%); font-size: min(7.4vw, 3.6vh); }
-  body.intro-v #introWords span:nth-child(2) { left: 61%; top: 24.5%; }   /* you · ready 가 겹치지 않게 */
-  body.intro-v #introWords span:nth-child(3) { left: 51%; top: 33%; }
-  body.intro-v.lang-en #introWords span:not(:nth-child(2)):not(:nth-child(3)) { left: calc((1 - var(--ye)) * 100%); top: calc(var(--xe) * 100%); }
+  /* you ready · let go 는 한 줄로 붙여서 */
+  body.intro-v #introWords span:nth-child(2) { left: 48.3%; top: 27%; } body.intro-v #introWords span:nth-child(3) { left: 63.2%; top: 27%; }
+  body.intro-v #introWords span:nth-child(5) { left: 42.3%; top: 68%; } body.intro-v #introWords span:nth-child(6) { left: 52.7%; top: 68%; }
+  body.intro-v.lang-en #introWords span:not(:nth-child(2)):not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(6)) { left: calc((1 - var(--ye)) * 100%); top: calc(var(--xe) * 100%); }
   body.intro-v #introCard > #introAbout { left: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; width: var(--ib-h2); padding: 0; justify-content: center; }
   body.intro-v #introCard #introNav { left: calc(14px + var(--ib-h2) + 8px); right: auto; top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; }
   body.intro-v #introCard #ready { bottom: var(--ib-b); }
@@ -506,7 +507,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v162";
+const APP_VER = "v163";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) document.body.classList.add("intro-v");
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -1927,8 +1928,14 @@ const INTRO_SHAPE_B64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 function rotShape(sk) {   // 188: 첫 화면 젤리 모양을 시계 방향으로 90도 (세로 폰용)
   const { w: W, h: H, b } = sk.shape, bin = atob(b), by = new Uint8Array(Math.ceil(W * H / 8));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if ((bin.charCodeAt(i >> 3) >> (i & 7)) & 1) { const j = x * H + (H - 1 - y); by[j >> 3] |= 1 << (j & 7); } }
-  let s2 = ""; for (const v of by) s2 += String.fromCharCode(v); const [u0, v0, u1, v1] = sk.box;
-  return { shape: { w: H, h: W, b: btoa(s2) }, box: [1 - v1, u0, 1 - v0, u1] };
+  // 더 빵빵하게: 둥근 붓으로 한 번 부풀림 (가는 목과 꼬리가 통통해짐)
+  const W2 = H, H2 = W, on = (x, y) => x >= 0 && y >= 0 && x < W2 && y < H2 && ((by[(y * W2 + x) >> 3] >> ((y * W2 + x) & 7)) & 1), R = 13, fat = new Uint8Array(by.length);
+  let x0 = W2, x1 = 0, y0 = H2, y1 = 0;
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { let hit = false;
+    for (let dy = -R; dy <= R && !hit; dy++) { const w = Math.floor(Math.sqrt(R * R - dy * dy)); for (let dx = -w; dx <= w; dx++) if (on(x + dx, y + dy)) { hit = true; break; } }
+    if (hit) { const j = y * W2 + x; fat[j >> 3] |= 1 << (j & 7); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+  let s2 = ""; for (const v of fat) s2 += String.fromCharCode(v);
+  return { shape: { w: W2, h: H2, b: btoa(s2) }, box: [x0 / W2, y0 / H2, (x1 + 1) / W2, (y1 + 1) / H2] };
 }
 const rotLumps = L => L.map(([fx, fy, fr, per, ph]) => [1 - fy, fx, fr * 338 / 192, per, ph]);
 function introSketchShape() {
