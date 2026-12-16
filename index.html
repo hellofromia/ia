@@ -253,9 +253,8 @@
     border: 1.5px solid currentColor; border-radius: 999px; padding: 8px 14px; }
   #introGal:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
   button:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
-  @font-face { font-family: "KBtn"; src: local("SM TGothic Std"), local("SMTGothicStd-Regular"), local("SMTGothicStd-Medium"), local("SM TGothic Std Regular"); }
-  :root { --font-btn: "KBtn", "SM TGothic Std", "SMTGothicStd", "KFont", "Noto Sans KR", sans-serif; }
-  /* 158: 한국어 버튼 글자 1.3배 · 버튼 1.2배 · SM TGothic Std (색 원 버튼은 그대로) */
+  :root { --font-btn: "KFont", "Noto Sans KR", sans-serif; }   /* 169: 한글은 모두 SM JGothic10 Std (KFont) */
+  /* 158: 한국어 버튼 글자 1.3배 · 버튼 1.2배 (색 원 버튼은 그대로) */
   body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font: 400 15.6px/1 var(--font-btn); letter-spacing: 0; padding: 10.8px 19.2px; }
   body:not(.lang-en) #introCard #introMine { font-family: var(--font-btn); letter-spacing: 0; font-size: calc(var(--ib-f, 14px) * 1.3); }
   body:not(.lang-en) #introCard #introMine, body:not(.lang-en) #introCard #introGal, body:not(.lang-en) #introCard > #introAbout { height: calc(var(--ib-h, 36px) * 1.2); padding-left: 1.2em; padding-right: 1.2em; }
