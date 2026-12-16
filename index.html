@@ -3729,7 +3729,156 @@ function jelly3D(THREE, rec) {
 }
 // 모아 보기 젤리 (새 기록): 체험 화면에서 저장한 그 사람의 젤리 모양 그대로. 뗀 구멍은 뚫려 있고,
 // 앞면에는 눈코입 방울이 솟고 그 사람의 눈코입이 입혀짐. 앞뒤 두 면을 부풀려 맞붙인 하나의 덩어리
+// 모아 보기 기록 젤리: 12월 10일(v73)의 형성 방식으로 되돌림 (테두리 질감 그대로). 그 뒤 고친 두 오류만 막음:
+//   ① 금: 몸 한가운데 능선이 격자 때문에 지그재그로 꺾여 금처럼 보이던 것, 그라데이션 사진의 바깥 색이 윤곽을 따라 어두운 톱니 금을 만들던 것
+//   ② 눈코입 둘레 흰 네모: 눈코입 주변 꼭짓점 색을 흰색으로 바꾸던 것
+function jellyShapeRec(THREE, rec) {
+  const C = rec.island ? null : buildCustom(rec.answers || {}, rec.layout), pal = PALS[rec.pal] || PALS[0], alive = rec.alive || [];
+  const rnd = rngOf(rec.id || rec.name), hd = rnd();
+  // 저장된 모양 (화면 밖으로 잘린 쪽은 상상해서 둥글게 이어 붙임: 아래, 왼쪽, 오른쪽)
+  const sw0 = rec.shape.w, sh0 = rec.shape.h, bin = atob(rec.shape.b);
+  const bit0 = (x, y) => { if (x < 0 || y < 0 || x >= sw0 || y >= sh0) return 0; const i = y * sw0 + x; return (bin.charCodeAt(i >> 3) >> (i & 7)) & 1; };
+  const span = (get, n) => { let a = -1, b = -1, c = 0; for (let k = 0; k < n; k++) if (get(k)) { if (a < 0) a = k; b = k; c++; } return c > n * 0.12 ? [a, b] : null; };
+  const bot = span(x => bit0(x, sh0 - 1), sw0), lef = span(y => bit0(0, y), sh0), rig = span(y => bit0(sw0 - 1, y), sh0);
+  const eb = bot ? Math.round((bot[1] - bot[0]) * (0.35 + rnd() * 0.4)) : 0, el = lef ? Math.round((lef[1] - lef[0]) * (0.3 + rnd() * 0.35)) : 0, er = rig ? Math.round((rig[1] - rig[0]) * (0.3 + rnd() * 0.35)) : 0;
+  const sw = sw0 + el + er, sh = sh0 + eb, sm = new Uint8Array(sw * sh), lump = [rnd() * 6, rnd() * 6, 0.08 + rnd() * 0.12];
+  for (let y = 0; y < sh0; y++) for (let x = 0; x < sw0; x++) sm[y * sw + x + el] = bit0(x, y);
+  const cap = (k, ext, a, b, cb) => { const t = k / ext, c = (a + b) / 2 + (rnd() - 0.5) * 0, hw = (b - a) / 2 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + lump[2] * Math.sin(t * 5 + lump[0])); cb(c - hw, c + hw); };
+  if (bot) for (let k = 1; k <= eb; k++) cap(k, eb + 1, bot[0] + el, bot[1] + el, (p, q) => { for (let x = Math.max(0, Math.ceil(p)); x <= Math.min(sw - 1, Math.floor(q)); x++) sm[(sh0 - 1 + k) * sw + x] = 1; });
+  if (lef) for (let k = 1; k <= el; k++) cap(k, el + 1, lef[0], lef[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el - k] = 1; });
+  if (rig) for (let k = 1; k <= er; k++) cap(k, er + 1, rig[0], rig[1], (p, q) => { for (let y = Math.max(0, Math.ceil(p)); y <= Math.min(sh - 1, Math.floor(q)); y++) sm[y * sw + el + sw0 - 1 + k] = 1; });
+  if (bot && (el || er)) for (let k = 1; k <= eb; k++) for (let x = 0; x < sw; x++) if (sm[(sh0 - 1) * sw + x] && x < el + 2) sm[(sh0 - 1 + k) * sw + x] = sm[(sh0 - 1 + k) * sw + x] || 0;
+  const bit = (x, y) => (x < 0 || y < 0 || x >= sw || y >= sh) ? 0 : sm[y * sw + x];
+  // 격자: 긴 쪽 130칸, 가장자리에 여백
+  const PAD = 0.08, L = 130, gw = Math.round(L * (sw / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2, gh = Math.round(L * (sh / Math.max(sw, sh)) * (1 + 2 * PAD)) + 2;
+  const m = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const u = (x / (gw - 1) * (1 + 2 * PAD) - PAD) * sw - 0.5, v = (y / (gh - 1) * (1 + 2 * PAD) - PAD) * sh - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0;
+    m[y * gw + x] = (bit(x0, y0) * (1 - fx) + bit(x0 + 1, y0) * fx) * (1 - fy) + (bit(x0, y0 + 1) * (1 - fx) + bit(x0 + 1, y0 + 1) * fx) * fy;
+  }
+  // 가는 틈과 들쭉날쭉한 가장자리를 다듬고 → 안/밖까지의 거리 (풍선처럼 둥글게 부풀리는 기준)
+  const ms = boxBlurRect(m, gw, gh, 2), inside = new Uint8Array(gw * gh); for (let i = 0; i < ms.length; i++) inside[i] = ms[i] > 0.5 ? 1 : 0;
+  const chamfer = on => { const D = new Float32Array(gw * gh); const INF = 1e9;
+    for (let i = 0; i < D.length; i++) D[i] = inside[i] === on ? INF : 0;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; if (!D[i]) continue; let v = D[i];
+      if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - gw] + 1); if (x > 0 && y > 0) v = Math.min(v, D[i - gw - 1] + 1.414); if (x < gw - 1 && y > 0) v = Math.min(v, D[i - gw + 1] + 1.414); D[i] = v; }
+    for (let y = gh - 1; y >= 0; y--) for (let x = gw - 1; x >= 0; x--) { const i = y * gw + x; if (!D[i]) continue; let v = D[i];
+      if (x < gw - 1) v = Math.min(v, D[i + 1] + 1); if (y < gh - 1) v = Math.min(v, D[i + gw] + 1); if (x < gw - 1 && y < gh - 1) v = Math.min(v, D[i + gw + 1] + 1.414); if (x > 0 && y < gh - 1) v = Math.min(v, D[i + gw - 1] + 1.414); D[i] = v; }
+    return D; };
+  const din = boxBlurRect(chamfer(1), gw, gh, 1), dout = chamfer(0);
+  let Dm = 1; for (let i = 0; i < din.length; i++) if (inside[i]) Dm = Math.max(Dm, din[i]);
+  const f1 = new Float32Array(gw * gh), f2 = new Float32Array(gw * gh);
+  for (let i = 0; i < f1.length; i++) { const sd = inside[i] ? din[i] - 0.5 : -(dout[i] - 0.5); f1[i] = Math.max(0, Math.min(1, 0.5 + sd * 0.5)); f2[i] = inside[i] ? din[i] / Dm : 0; }
+  const E = 1.2, Wd = 2 * E * gw / Math.max(gw, gh), Hd = 2 * E * gh / Math.max(gw, gh);   // 긴 쪽 2.4
+  const cell = Wd / gw, K = cell * (0.75 + (1 - hd) * 0.45), M0 = 0.5;   // 두께: 말랑할수록 통통
+  // ① 금: 거리의 꼭대기(몸 한가운데 능선)만 둥글게 흐림. 가장자리 4칸 안쪽은 그대로 둬서 윤곽 근처 질감은 남김
+  const dB = boxBlurRect(boxBlurRect(boxBlurRect(din, gw, gh, 2), gw, gh, 2), gw, gh, 1), dh = new Float32Array(din.length); let Dh = 1;
+  for (let i = 0; i < dh.length; i++) { if (!inside[i]) continue; const t = Math.max(0, Math.min(1, (din[i] - 3) / 3)), b = Math.min(din[i], dB[i]); dh[i] = din[i] * (1 - t) + b * t; Dh = Math.max(Dh, dh[i]); }
+  const hOf = i => { if (!inside[i]) return 0; const d = Math.max(0, dh[i] - M0), q = Math.min(1, d / 3), sm = q * q * (3 - 2 * q); return K * Math.sqrt(Math.max(0, d * (2 * (Dh - M0) - d))) * (0.35 + 0.65 * sm); };   // 가장자리가 한 칸에서 수직으로 솟지 않게 (이음매 틈 방지)
+  const sx = el, sy0 = 0, fw = sw, fh = sh;   // 눈코입 자리: 원래 모양 안의 비율 → 늘린 모양 안의 비율
+  const feat = (rec.feat || []).map(f => { const fx = (f.x * sw0 + el) / sw, fy = (f.y * sh0) / sh, rx = f.rx * sw0 / sw, ry = f.ry * sh0 / sh;
+    return { ...f, cx: ((fx + PAD) / (1 + 2 * PAD)) * Wd - Wd / 2, cy: Hd / 2 - ((fy + PAD) / (1 + 2 * PAD)) * Hd, Rx: rx / (1 + 2 * PAD) * Wd, Ry: ry / (1 + 2 * PAD) * Hd }; });
+  const geo = new THREE.PlaneGeometry(Wd, Hd, gw - 1, gh - 1), pos = geo.attributes.position, n = gw * gh;
+  const hs = new Float32Array(n), hf = new Float32Array(n), cols = new Float32Array(n * 3), bcols = new Float32Array(n * 3), wmap = new Float32Array(n);
+  const c0 = new THREE.Color(`rgb(${pal.c0})`).convertSRGBToLinear(), c1 = new THREE.Color(`rgb(${pal.c1})`).convertSRGBToLinear(), c2 = new THREE.Color(`rgb(${pal.c2})`).convertSRGBToLinear(), tmp = new THREE.Color(), white = new THREE.Color(1, 1, 1);
+  const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
+  const hasFace = rec.face && rec.face.length, hasGrad = !!rec.grad;
+  const soft = c => c.lerp(white, 0.78);   // 몸 색 그라데이션을 입힐 때: 바탕은 거의 흰색(젤리 색이 살짝만)
+  for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
+    const i = iy * gw + ix, edge = inside[i] ? Math.min(1, din[i] / 4) : 0;
+    const h = hOf(i);
+    let hfr = h, w = 0;
+    const X = pos.getX(i), Y = pos.getY(i);
+    for (const f of feat) {   // 앞면의 눈코입 방울
+      const dx = X - f.cx, dy = -(Y - f.cy), cr = Math.cos(f.rot), sr = Math.sin(f.rot), u = (dx * cr + dy * sr) / f.Rx, v = (-dx * sr + dy * cr) / f.Ry, d2 = u * u + v * v;
+      if (d2 >= 1.6 || h <= 0) continue;
+      const Rz = Math.max(f.Rx, f.Ry) * (f.rz || 1);
+      hfr = smax(hfr, h + Rz * 1.3 * Math.sqrt(Math.max(0, 1 - d2)), Rz * 0.6); w = Math.max(w, Math.max(0, Math.min(1, (1.25 - d2) * 1.6)));
+    }
+    hs[i] = h; hf[i] = hfr; pos.setZ(i, hfr); wmap[i] = w;
+    tmp.copy(c2).lerp(c1, Math.min(1, edge * 1.2)).lerp(c0, Math.max(0, Math.min(1, (f2[i] - 0.55) * 1.6))); if (hasGrad) soft(tmp); bcols.set([tmp.r, tmp.g, tmp.b], i * 3);
+    if (w > 0 && !hasFace && !hasGrad) tmp.lerp(c0, w * 0.6);   // ② 얼굴 사진이 있으면 꼭짓점 색을 흰색으로 바꾸지 않음 (눈코입 둘레 흰 네모 방지)
+    cols.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  // 하나의 닫힌 몸으로 엮기: 안쪽 격자점만 쓰고, 가장자리 점은 앞면과 뒷면이 같은 점을 함께 씀 → 틈이 생길 수 없음
+  const inn = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && inside[y * gw + x] === 1;
+  const D = (x, y) => din[Math.max(0, Math.min(gh - 1, y)) * gw + Math.max(0, Math.min(gw - 1, x))];
+  const fi = new Int32Array(n).fill(-1), bi = new Int32Array(n).fill(-1), PS = [], CS = [], UV = [];
+  const push = (x, y, z, cl, u, v) => { PS.push(x, y, z); CS.push(cl[0], cl[1], cl[2]); UV.push(u, v); return PS.length / 3 - 1; };
+  for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) {
+    const i = iy * gw + ix; if (!inside[i]) continue;
+    let X = pos.getX(i), Y = pos.getY(i);
+    const rim = !inn(ix - 1, iy) || !inn(ix + 1, iy) || !inn(ix, iy - 1) || !inn(ix, iy + 1);
+    if (rim) {   // 테두리 점은 실제 윤곽 위로 살짝 옮겨서 계단 모양 없이
+      const gx = -(D(ix + 1, iy) - D(ix - 1, iy)), gy = D(ix, iy + 1) - D(ix, iy - 1), gl = Math.hypot(gx, gy) || 1, mv = Math.max(0, din[i] - 0.5) * cell;
+      X += gx / gl * mv; Y += gy / gl * mv;
+      fi[i] = bi[i] = push(X, Y, 0, [bcols[i * 3], bcols[i * 3 + 1], bcols[i * 3 + 2]], hasGrad ? (X + Wd / 2) / Wd : 0.001, hasGrad ? (Y + Hd / 2) / Hd : 0.999);
+    } else {
+      fi[i] = push(X, Y, hf[i], [cols[i * 3], cols[i * 3 + 1], cols[i * 3 + 2]], (X + Wd / 2) / Wd, (Y + Hd / 2) / Hd);
+      bi[i] = push(X, Y, -hs[i], [bcols[i * 3], bcols[i * 3 + 1], bcols[i * 3 + 2]], hasGrad ? (X + Wd / 2) / Wd : 0.001, hasGrad ? (Y + Hd / 2) / Hd : 0.999);   // 뒷면: 눈코입도 얼굴도 없음
+    }
+  }
+  const IF = [], IB = [];
+  for (let iy = 0; iy < gh - 1; iy++) for (let ix = 0; ix < gw - 1; ix++) {
+    const q = [iy * gw + ix, (iy + 1) * gw + ix, (iy + 1) * gw + ix + 1, iy * gw + ix + 1].filter(k => inside[k]);
+    if (q.length === 4) { IF.push(fi[q[0]], fi[q[1]], fi[q[3]], fi[q[1]], fi[q[2]], fi[q[3]]); IB.push(bi[q[0]], bi[q[3]], bi[q[1]], bi[q[1]], bi[q[3]], bi[q[2]]); }
+    else if (q.length === 3) { IF.push(fi[q[0]], fi[q[1]], fi[q[2]]); IB.push(bi[q[0]], bi[q[2]], bi[q[1]]); }
+  }
+  const IX = IF.concat(IB);
+  geo.dispose();
+  const body = new THREE.BufferGeometry();
+  body.setAttribute("position", new THREE.Float32BufferAttribute(PS, 3)); body.setAttribute("color", new THREE.Float32BufferAttribute(CS, 3)); body.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2));
+  body.setIndex(IX); body.computeVertexNormals(); body.addGroup(0, IF.length, 0); body.addGroup(IF.length, IB.length, 1);
+  const fmat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18 + hd * 0.3, metalness: 0, clearcoat: 1 - hd * 0.5, clearcoatRoughness: 0.06 + hd * 0.2, envMapIntensity: 1.1 });
+  const bmat = fmat.clone(), grp = new THREE.Group(), front = new THREE.Mesh(body, hasGrad ? [fmat, bmat] : fmat);
+  if (hasFace || hasGrad) {   // 앞면: 몸 색 그라데이션 + 눈코입 자리의 얼굴 조각. 뒷면: 그라데이션만
+    const mc = document.createElement("canvas"); mc.width = 512; mc.height = Math.round(512 * Hd / Wd); const g = mc.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, mc.width, mc.height);
+    const tex = new THREE.CanvasTexture(mc); tex.encoding = THREE.sRGBEncoding; fmat.map = tex; fmat.needsUpdate = true;
+    const K = mc.width / Wd;
+    const faces = () => feat.forEach((f, k) => { const src = hasFace && rec.face[k]; if (!src) return; const im = new Image(); im.onload = () => {
+      g.save(); if (hasGrad) g.globalCompositeOperation = "multiply";   // 얼굴 조각의 흰 바탕은 사라지고 눈코입만 몸 색 위에 얹힘
+      g.translate((f.cx + Wd / 2) * K, (Hd / 2 - f.cy) * K); g.rotate(f.rot); g.drawImage(im, -f.Rx * 1.1 * K, -f.Ry * 1.1 * K, f.Rx * 2.2 * K, f.Ry * 2.2 * K); g.restore(); tex.needsUpdate = true; }; im.src = src; });
+    if (hasGrad) {
+      const bc = document.createElement("canvas"); bc.width = mc.width; bc.height = mc.height; const bgc = bc.getContext("2d");
+      const btex = new THREE.CanvasTexture(bc); btex.encoding = THREE.sRGBEncoding; bmat.map = btex; bmat.needsUpdate = true;
+      const im = new Image(); im.onload = () => {
+        const u0 = (el / sw + PAD) / (1 + 2 * PAD), u1 = ((el + sw0) / sw + PAD) / (1 + 2 * PAD), v0 = PAD / (1 + 2 * PAD), v1 = (sh0 / sh + PAD) / (1 + 2 * PAD);
+        // 원래 몸 부분은 그대로, 상상으로 이어 붙인 자리는 가장자리 색이 끊김 없이 번지다가 몸의 평균색으로 녹아듦
+        const S = 32, sc = document.createElement("canvas"); sc.width = sc.height = S; const sg = sc.getContext("2d"); sg.drawImage(im, 0, 0, S, S);
+        const sd = sg.getImageData(0, 0, S, S).data;
+        // 그라데이션 사진에는 몸 바깥(방 배경)도 찍혀 있어 윤곽선을 따라 어두운 톱니 금이 생겼음 → 몸 안쪽 색만 남기고, 바깥 칸은 안쪽 색을 번져 채움
+        { let ok = new Uint8Array(S * S);
+          for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const x = Math.min(sw - 1, Math.floor(el + (a + 0.5) / S * sw0)), y = Math.min(sh0 - 1, Math.floor((b + 0.5) / S * sh0)); ok[b * S + a] = sm[y * sw + x] ? 1 : 0; }
+          const er = new Uint8Array(S * S);   // 한 칸 깎아서 윤곽 바로 위의 섞인 색도 버림
+          for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { let all = ok[b * S + a]; for (let dy = -1; dy <= 1 && all; dy++) for (let dx = -1; dx <= 1 && all; dx++) { const aa = a + dx, bb = b + dy; if (aa >= 0 && bb >= 0 && aa < S && bb < S && !ok[bb * S + aa]) all = 0; } er[b * S + a] = all; }
+          if (er.some(Boolean)) ok = er;
+          if (ok.some(Boolean)) for (let pass = 0; pass < 2 * S && ok.some(q => !q); pass++) { const nk = ok.slice();
+            for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const k = b * S + a; if (ok[k]) continue; let r = 0, gg = 0, bl = 0, c = 0;
+              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const aa = a + dx, bb = b + dy; if (aa < 0 || bb < 0 || aa >= S || bb >= S) continue; const q = bb * S + aa; if (!ok[q]) continue; r += sd[q * 4]; gg += sd[q * 4 + 1]; bl += sd[q * 4 + 2]; c++; }
+              if (c) { sd[k * 4] = r / c; sd[k * 4 + 1] = gg / c; sd[k * 4 + 2] = bl / c; nk[k] = 1; } }
+            ok = nk; } }
+        let mr = 0, mg = 0, mb = 0; for (let k = 0; k < S * S; k++) { mr += sd[k * 4]; mg += sd[k * 4 + 1]; mb += sd[k * 4 + 2]; } mr /= S * S; mg /= S * S; mb /= S * S;
+        const smp = (x, y, o) => { x = Math.max(0, Math.min(S - 1.001, x)); y = Math.max(0, Math.min(S - 1.001, y)); const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, q = (a, b) => sd[(b * S + a) * 4 + o];
+          return (q(x0, y0) * (1 - fx) + q(x0 + 1, y0) * fx) * (1 - fy) + (q(x0, y0 + 1) * (1 - fx) + q(x0 + 1, y0 + 1) * fx) * fy; };
+        const TW = 96, TH = Math.max(8, Math.round(96 * mc.height / mc.width)), tc = document.createElement("canvas"); tc.width = TW; tc.height = TH; const tg = tc.getContext("2d"), td = tg.createImageData(TW, TH);
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+          const u = ((x + 0.5) / TW - u0) / (u1 - u0), v = ((y + 0.5) / TH - v0) / (v1 - v0), out = Math.hypot(Math.max(0, -u, u - 1), Math.max(0, -v, v - 1)), w = Math.min(1, out * 1.6), k = (y * TW + x) * 4;
+          const sx = u * S - 0.5, sy = v * S - 0.5;
+          td.data[k] = smp(sx, sy, 0) * (1 - w) + mr * w; td.data[k + 1] = smp(sx, sy, 1) * (1 - w) + mg * w; td.data[k + 2] = smp(sx, sy, 2) * (1 - w) + mb * w; td.data[k + 3] = 255; }
+        tg.putImageData(td, 0, 0);
+        for (const cg of [g, bgc]) { cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = "high";
+          cg.drawImage(tc, 0, 0, mc.width, mc.height);
+          cg.fillStyle = "rgba(255,255,255,0.12)"; cg.fillRect(0, 0, mc.width, mc.height); }   // 젤리처럼 살짝 밝게
+        tex.needsUpdate = true; btex.needsUpdate = true; faces(); };
+      im.src = rec.grad;
+    } else faces();
+  }
+  front.castShadow = true; grp.add(front);
+  return { grp, C, alive, hd, size: 1, lowKind: null, solid: false };
+}
 function jellyShape3D(THREE, rec) {
+  if (!rec.island) return jellyShapeRec(THREE, rec);   // 모아 보기 기록 젤리는 12월 10일 방식
   const C = rec.island ? null : buildCustom(rec.answers || {}, rec.layout), pal = rec.palObj || PALS[rec.pal] || PALS[0], alive = rec.alive || [];
   const rnd = rngOf(rec.id || rec.name), hd = rnd();
   // 저장된 모양 (화면 밖으로 잘린 쪽은 상상해서 둥글게 이어 붙임: 아래, 왼쪽, 오른쪽)
