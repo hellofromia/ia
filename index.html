@@ -254,17 +254,26 @@
   #introGal:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
   button:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
   :root { --font-btn: "KFont", "Noto Sans KR", sans-serif; }   /* 169: 한글은 모두 SM JGothic10 Std (KFont) */
-  /* 158: 한국어 버튼 글자 1.3배 · 버튼 1.2배 (색 원 버튼은 그대로) */
-  body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font: 400 15.6px/1 var(--font-btn); letter-spacing: 0; padding: 10.8px 19.2px; }
-  body:not(.lang-en) #introCard #introMine { font-family: var(--font-btn); letter-spacing: 0; font-size: calc(var(--ib-f, 14px) * 1.3); }
-  body:not(.lang-en) #introCard #introMine, body:not(.lang-en) #introCard #introGal, body:not(.lang-en) #introCard > #introAbout { height: calc(var(--ib-h, 36px) * 1.2); padding-left: 1.2em; padding-right: 1.2em; }
-  body:not(.lang-en) #aboutClose { font: 400 16.9px/1 var(--font-btn); padding: 10.8px 19.2px; }
-  body:not(.lang-en) #askRow #askNext, body:not(.lang-en) #askFin #askStart { font-family: var(--font-btn) !important; font-size: 16.9px; letter-spacing: 0; padding: 12px 21.6px; }
-  body:not(.lang-en) #askBack, body:not(.lang-en) #askNo { font: 400 16.9px/1 var(--font-btn); }
-  body:not(.lang-en) #askEx button:not(.dice) { font: 400 15.6px/1 var(--font-btn); padding: 7.2px 12px; }
-  body:not(.lang-en) #galClose { font: 400 16.9px/1 var(--font-btn); padding: 12px 19.2px; }
-  body:not(.lang-en) #novel .row button { font: 400 15.6px/1 var(--font-btn); padding: 8.4px 16.8px; }
-  @media (max-width: 700px) { body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font-size: 13.6px; padding: 8.4px 14.4px; } }
+  /* 170: 한글은 같은 버튼의 영어(OCRA) 대문자 높이에 맞춤 (한글 글자 높이 0.897em ↔ OCRA 대문자 0.778em → 0.867배),
+     획 굵기도 OCRA에 맞춰 살짝 두껍게 (같은 높이에서 한글 획이 0.71배라 0.033em 테두리),
+     세로 가운데는 숫자가 아니라 보이는 글자 덩어리의 가운데로: 한글은 글자 덩어리가 줄 가운데라 위아래 여백을 같게, OCRA는 대문자가 0.111em 위로 떠 있어 위 여백을 그만큼 더 줌.
+     158의 '버튼 1.2배'는 그대로 (버튼 안 영어 글자도 함께 1.2배라서 한글과 영어가 한 줄에서 같은 높이로 보임). 171: 첫 화면 알약은 0.9배 */
+  :root { --ko-k: 0.867; }
+  .ko-txt, body:not(.lang-en) :is(#bgBtn, #backBtn, #introMine, #aboutClose, #askNext, #askStart, #askBack, #askNo, #galClose, #novel .row button, #askEx button:not(.dice)) { -webkit-text-stroke: 0.02em currentColor; letter-spacing: 0.02em; }
+  body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font: 400 calc(14.4px * var(--ko-k))/1 var(--font-btn); padding: calc(10.8px + 14.4px * (1 - var(--ko-k)) / 2) 19.2px; }
+  body.lang-en #bgBtn, body.lang-en #backBtn { padding: calc(9px + 0.111em) 16px calc(9px - 0.111em); }
+  #introCard { --ib-h2: calc(var(--ib-h) * 0.9); --ib-f2: calc(var(--ib-f) * 0.9); }
+  body.lang-en #introCard #introMine, body.lang-en #introCard #introGal, body.lang-en #introCard > #introAbout { height: var(--ib-h2); font-size: var(--ib-f2); }
+  body:not(.lang-en) #introCard #introMine, body:not(.lang-en) #introCard #introGal, body:not(.lang-en) #introCard > #introAbout { height: calc(var(--ib-h2) * 1.2); font-size: calc(var(--ib-f2) * 1.2); padding-left: 1.2em; padding-right: 1.2em; }
+  body:not(.lang-en) #introCard #introMine { font-family: var(--font-btn); font-size: calc(var(--ib-f2) * 1.2 * var(--ko-k)); padding-top: 0; }
+  body:not(.lang-en) #aboutClose { font: 400 calc(15.6px * var(--ko-k))/1 var(--font-btn); padding: calc(9.6px + 15.6px * (1 - var(--ko-k)) / 2) 19.2px; }
+  body:not(.lang-en) #askRow #askNext, body:not(.lang-en) #askFin #askStart { font-family: var(--font-btn) !important; font-size: calc(15.6px * var(--ko-k)); padding: calc(12px + 15.6px * (1 - var(--ko-k)) / 2) 21.6px; }
+  body:not(.lang-en) #askBack, body:not(.lang-en) #askNo { font: 400 calc(15.6px * var(--ko-k))/1 var(--font-btn); }
+  body:not(.lang-en) #askEx button:not(.dice) { font: 400 calc(14.4px * var(--ko-k))/1 var(--font-btn); padding: calc(7.2px + 14.4px * (1 - var(--ko-k)) / 2) 12px; }
+  body:not(.lang-en) #galClose { font: 400 calc(15.6px * var(--ko-k))/1 var(--font-btn); padding: calc(10.8px + 15.6px * (1 - var(--ko-k)) / 2) 19.2px; }
+  body:not(.lang-en) #novel .row button { font: 400 calc(14.4px * var(--ko-k))/1 var(--font-btn); padding: calc(8.4px + 14.4px * (1 - var(--ko-k)) / 2) 16.8px; }
+  @media (max-width: 700px) { body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font-size: calc(12.6px * var(--ko-k)); padding: calc(8.4px + 12.6px * (1 - var(--ko-k)) / 2) 14.4px; }
+    body.lang-en #bgBtn, body.lang-en #backBtn { padding: calc(7px + 0.111em) 12px calc(7px - 0.111em); } }
   #msg[hidden] { display: none; }
   #msg {   /* 165: 불러오는 동안은 LOADING 글자만 남기고 화면 전체를 검게 */
     position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: #000; margin: 0; letter-spacing: 0.08em;
@@ -2595,7 +2604,17 @@ function storyItem(C, isAlive, rained, torn) {
     if (isAlive(C.NP)) { left.push(RAIN_TXT); if (last && last.units.length) last.units.push({ t: NV_LANG === "en" ? "And today it is pouring." : "그리고 오늘은 비가 대차게 내린다.", hi: true, key: "rain" }); else fb.push({ units: [{ t: "오늘은 비가 대차게 내린다.", hi: true }], lost: 0, lostIds: [] }); }
     else if (last) { last.lost++; last.lostIds.push("R"); }
   }
-  return { id: C.id, name: C.name, eng: has("N") ? C.eng : "", left, fb, total, gapShapes: [], state: "idle", title: "", paras: [], note: "" };
+  const it = { id: C.id, name: C.name, eng: has("N") ? C.eng : "", left, fb, total, gapShapes: [], state: "idle", title: "", paras: [], note: "" };
+  if (C.kv) {   // AI 소설에 넘길 남은 기억 / 떼어 낸 기억 (떼어 낸 순서대로)
+    const kept = [], gone = [];
+    const add = (k, n, a) => { const p = C.PIECE_OF[n]; if (p == null) return; const o = { k, q: k === "name" ? "닉네임" : (QS[QID[k]] || {}).q || k, a: a == null ? null : String(a) };
+      if (isAlive(p)) kept.push(o); else { o.at = tl.indexOf(p); gone.push(o); } };
+    add("name", C.nameId, C.name);
+    for (const k in C.kv) if (QID[k]) add(k, QID[k], C.kv[k]);
+    gone.sort((a, b) => (a.at < 0 ? 1e9 : a.at) - (b.at < 0 ? 1e9 : b.at)); gone.forEach(o => delete o.at);
+    it.mem = { kept, gone };
+  }
+  return it;
 }
 function snapshot(P) {
   use(P);
@@ -2772,9 +2791,34 @@ function parseNovel(raw) {
   return { title, paras: t.join("\n").split(/\n\s*\n/).map(x => x.replace(/\n+/g, " ").trim()).filter(Boolean).map(x => ({ units: [x] })) };
 }
 const USE_AI_NOVEL = false;   // true면 AI가 새로 씀. 지금은 미리 쓴 인생 이야기를 남은 기억에 맞춰 보여줌
+// AI 소설 (Supabase 'novel' 함수): 떼어 낸 기억을 빈자리로 두고 한 편을 씀. 실패하면 지금의 틀 소설로 대신
+const AI_NOVEL = true; let AI_DOWN = 0;
+const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) => ({ t: u.t, hi: true, key: "a" + pi + "_" + ui, ks: u.k || [] })).filter(u => u.ks.every(k => keep.has(k))) })).filter(p => p.units.length);
+const keptSet = it => new Set((it.mem ? it.mem.kept : []).map(m => m.k));
+async function aiNovel(it) {
+  const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
+  try { const r = await fetch(`${SUPABASE_URL}/functions/v1/novel`, { method: "POST", signal: ctl.signal, headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }),
+      body: JSON.stringify({ id: rid, lang: NV_LANG, name: it.name, kept: it.mem.kept, gone: it.mem.gone }) });
+    if (!r.ok) throw new Error("novel " + r.status); const j = await r.json(); if (!j || !Array.isArray(j.paras) || !j.paras.length) throw new Error("empty"); return j;
+  } finally { clearTimeout(tm); }
+}
 async function generate(it) {
   if (it.state !== "idle") return;
   it.state = "busy"; const job = novelJob;
+  if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN) {
+    it.aiBusy = true; it.paras = [{ units: [{ t: NV_LANG === "en" ? "Writing…" : "쓰는 중…", hi: false }] }]; it.note = ""; if (curItem === it) paint(it);
+    try {
+      const r = await aiNovel(it); if (job !== novelJob) return;
+      it.ai = r; it.title = r.title || it.name; it.aiBusy = false; it.llm = true;
+      let keep = keptSet(it);   // 쓰는 동안 기억을 더 뗐으면 그 문장은 빼고 보여 줌
+      if (!galMode) { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) keep = keptSet(snapshot(P)); }
+      it.paras = aiParas(r, keep); it.note = ""; it.state = "done"; if (curItem === it) paint(it); return;
+    } catch (e) {
+      console.warn("AI 소설 실패, 틀 소설로", e); AI_DOWN = Date.now() + 60000; it.aiBusy = false; if (job !== novelJob) return;
+      fallbackFill(it); if (curItem === it) paint(it); nvTranslate(); return;
+    }
+  }
   if (!it.left.length || !USE_AI_NOVEL) { fallbackFill(it); if (curItem === it) paint(it); return; }
   let sample = null;
   try { sample = window.claude ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
@@ -2856,7 +2900,7 @@ document.getElementById("nvKind").addEventListener("click", e => {   // eng / ko
 });
 // 영어 소설을 열 때마다: 아직 번역 안 된 한국어 답을 번역해 다시 그림 (예전에는 소설창 안 kor/eng 버튼을 누를 때만 번역해서, 첫 화면에서 eng를 골라 두면 번역을 아예 안 하던 문제)
 function nvTranslate() {
-  if (NV_LANG !== "en" || novel.hidden) return;
+  if (NV_LANG !== "en" || novel.hidden || (curItem && (curItem.ai || curItem.aiBusy))) return;   // AI 소설은 처음부터 영어로 씀
   const C = galMode && nvRec ? buildCustom(nvRec.answers || {}, nvRec.layout) : (persons.find(p => p.ci === CUSTOM_CI) || persons[0] || {}).C;
   if (!C || !C.vals) return;
   novel.classList.add("tr");
@@ -2879,7 +2923,9 @@ function refreshNovel() {   // 열려 있는 소설을 지금 남은 기억으�
   if (novel.hidden || galMode) return;
   const art = document.getElementById("nvArt"), top = art.scrollTop;
   const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (!P) return;
-  novelJob++; const it = snapshot(P); fallbackFill(it);
+  if (curItem && curItem.aiBusy) return;   // AI가 쓰는 중이면 다 쓴 뒤에 지금 남은 기억으로 걸러서 보여 줌
+  novelJob++; const it = snapshot(P);
+  if (curItem && curItem.ai) { it.ai = curItem.ai; it.title = curItem.title; it.llm = true; it.paras = aiParas(it.ai, keptSet(it)); it.note = ""; it.state = "done"; } else fallbackFill(it);
   const keys = new Set(it.paras.flatMap(p => (p.units || []).map(u => u.key).filter(Boolean)));
   const spans = [...nvBody.querySelectorAll("span[data-k]")], have = new Set(spans.map(s => s.dataset.k));
   const gone = spans.filter(s => !keys.has(s.dataset.k)), added = [...keys].some(k => !have.has(k));
@@ -3376,7 +3422,7 @@ function buildCustom(ans, layout) {
     return [QID[k], t === "{v}" ? vf : t.startsWith("{v}") ? cap(t.replace(/\{v\}/g, vf)) : t.replace(/\{v\}/g, vf)];
   }).filter(Boolean));
   storyEn.forEach(p => { for (let i = p.length - 1; i >= 0; i--) if (p[i][0] === 0 && p[i][2].includes(-1)) p.splice(i, 1); }); return storyEn; };   // 번역이 나중에 도착해도 다시 만들 수 있게
-  return buildChar({ storyFn: makeStoryFn(vals, name), mkEn, vals: Object.values(vals).filter(v => typeof v === "string"), id: "me", nameIdAt: NAME_ID, name, eng: NICKS[name] || romanize(name), pron: "그", story,   // 이름 번호는 질문 수와 상관없이 고정 (뺀 질문이 있어도 겹치지 않게)
+  return buildChar({ storyFn: makeStoryFn(vals, name), mkEn, kv: vals, vals: Object.values(vals).filter(v => typeof v === "string"), id: "me", nameIdAt: NAME_ID, name, eng: NICKS[name] || romanize(name), pron: "그", story,   // 이름 번호는 질문 수와 상관없이 고정 (뺀 질문이 있어도 겹치지 않게)
     text: n => mems[n] || "", passage: n => mems[n] || "",
     ringN: layout.ringN.slice(), order: layout.order.slice(), weight: layout.weight.map(a => a.slice()), roff: layout.roff.slice() });
 }
