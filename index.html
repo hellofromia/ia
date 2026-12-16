@@ -2800,8 +2800,12 @@ async function aiNovel(it) {
   const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000), t0 = performance.now();
   trLog("AI 소설 요청", { id: rid, lang: NV_LANG, kept: it.mem.kept.length, gone: it.mem.gone.length });   // 10초 안에 안 오면 틀 소설로
-  try { const r = await fetch(`${SUPABASE_URL}/functions/v1/novel`, { method: "POST", signal: ctl.signal, headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }),
-      body: JSON.stringify({ id: rid, lang: NV_LANG, mode: NOVEL_MODE, name: it.mem.kept.some(m => m.k === "name") ? it.name : "", kept: it.mem.kept, gone: it.mem.gone.map(m => ({ k: m.k, q: m.q })) }) });   // 뗀 기억은 종류만
+  const payload = JSON.stringify({ id: rid, lang: NV_LANG, mode: NOVEL_MODE, name: it.mem.kept.some(m => m.k === "name") ? it.name : "", kept: it.mem.kept, gone: it.mem.gone.map(m => ({ k: m.k, q: m.q })) });   // 뗀 기억은 종류만
+  // 먼저 사전 확인(preflight) 없이 가는 단순 요청으로, 안 되면 키를 붙인 요청으로 (사파리의 'Load failed' 대비)
+  const tries = [{ "Content-Type": "text/plain;charset=UTF-8" }, Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY })];
+  try { let r = null, err = null;
+    for (const headers of tries) { try { r = await fetch(`${SUPABASE_URL}/functions/v1/novel`, { method: "POST", signal: ctl.signal, headers, body: payload }); break; } catch (e) { err = e; trLog("AI 소설 요청 방식 실패", headers["Content-Type"], String(e)); if (e && e.name === "AbortError") throw e; } }
+    if (!r) throw err;
     if (!r.ok) { const tx = await r.text().catch(() => ""); trLog("AI 소설 함수 오류", r.status, tx); throw new Error("novel " + r.status); }
     const j = await r.json(); trLog("AI 소설 받음", (performance.now() - t0 | 0) + "ms", j.cached ? "(저장된 것)" : "", j.title || ""); if (!j || !Array.isArray(j.paras) || !j.paras.length) throw new Error("empty"); return j;
   } finally { clearTimeout(tm); }
@@ -3213,7 +3217,7 @@ const TRDBG = /[?&]debug\b/.test(location.search);
 function trLog(...a) {
   console.info("[번역]", ...a); if (!TRDBG) return;
   let b = document.getElementById("trdbg");
-  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v156 기록 (번역 · AI 소설)\n"; }
+  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v157 기록 (번역 · AI 소설)\n"; }
   b.textContent += a.map(x => typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })()).join(" ").slice(0, 400) + "\n";
 }
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
