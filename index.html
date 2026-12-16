@@ -37,6 +37,8 @@
   #backBtn { text-align: center; min-width: 4.6em; }   /* 159: 화살표 없이 글자 가운데 */
   #bgBtn[aria-pressed="true"] { background: #000; color: #fff; }
   #bgBtn:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+  #stop.wait { opacity: 0; pointer-events: none; }   /* 소설을 다 쓸 때까지 숨겼다가 서서히 */
+  #stop { transition: transform 0.25s, opacity 1.4s ease; }
   #stop {
     position: fixed; right: calc(3.5vw + env(safe-area-inset-right, 0px));
     bottom: calc(5vh + env(safe-area-inset-bottom, 0px));
@@ -64,7 +66,7 @@
   #novel .panel { pointer-events: auto; position: relative; display: flex; width: 33vw; min-width: 340px; max-width: 520px; height: auto; max-height: calc(92vh + 40px); margin-bottom: -40px; border-radius: 0; overflow: hidden; background: #6C9DFF; }   /* 아래는 화면 밖으로 이어짐 */
   #novel article {
     flex: 1; min-width: 0; background: #6C9DFF; color: #000; padding: 44px 50px 90px 26px;   /* 오른쪽은 아래 화살표 자리 */
-    height: auto; max-height: calc(92vh + 40px); overflow-y: auto; scrollbar-width: none; box-sizing: border-box; font: 400 13px/1.7 var(--font);
+    height: auto; max-height: calc(92vh + 40px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;   /* 175: 위아래로만 */ box-sizing: border-box; font: 400 13px/1.7 var(--font);
   }
   #novel.gal { padding-top: 8vh; }
   /* 소설 창이 열려 있으면 모아 보기의 Close는 왼쪽 아래로 (컴퓨터 화면) */
@@ -92,7 +94,7 @@
   #nvHead { height: 0; margin: 0; }   /* 오른쪽 eng/kor, 글씨 크기와 겹치지 않게 */
   #nvHead { position: relative; }
   #nvTitle { min-height: 1.15em; overflow-wrap: anywhere; word-break: break-all; }
-  #nvSize { position: absolute; top: -24px; /* 창 위 끝에서 20px */ right: -38px; z-index: 2; margin-top: 0; display: flex; align-items: center; gap: 6px; font: 400 9px/1 "OCRA", "OCR A Std", "Courier New", monospace; }
+  #nvSize { position: absolute; top: -24px; /* 창 위 끝에서 20px */ right: -24px;   /* 173: 조금 왼쪽으로 */ z-index: 2; margin-top: 0; display: flex; align-items: center; gap: 6px; font: 400 9px/1 "OCRA", "OCR A Std", "Courier New", monospace; }
   #nvSize span:last-child { font-size: 13px; }
   #nvFs { -webkit-appearance: none; appearance: none; width: 46px; height: 16px; margin: 0; background: transparent; cursor: pointer; }
   #nvFs::-webkit-slider-runnable-track { height: 2px; background: #000; border-radius: 2px; }
@@ -103,6 +105,7 @@
   #nvBody { font-size: var(--nv-fs, 17px); text-align: left; font-family: "IosevkaTSL", var(--font); font-weight: 400; }
   #nvBody .dlg { font-style: italic; }   /* 대사: Oblique */
   #novel.en #nvBody { font-family: "IosevkaTSLX", var(--font); }
+  #novel:not(.en) #nvBody { font-family: var(--font); }   /* 172: 한글 설정이면 숫자와 영문도 한글 서체 */
   #novel.en #nvBody p { line-height: 1.66; word-break: normal; letter-spacing: 0; }   /* 영문: 시안 화면과 같은 글꼴·행간 */
   #novel.en #nvBody p + p { text-indent: 4ch; }
   #nvKind { position: fixed; top: calc(5vh + env(safe-area-inset-top, 0px)); right: calc(3.4vw + env(safe-area-inset-right, 0px)); z-index: 80; margin: 0; color: var(--ij-fg-ko, #000); transition: color 2.2s ease-in-out; font: 400 12px/1 "OCRA", "OCR A Std", "Courier New", monospace; letter-spacing: 0.08em; white-space: nowrap; }   /* 화면 오른쪽 위 (어느 화면에서나) */
@@ -346,7 +349,8 @@
     #askFin h2 { font-size: 24px; margin-top: 8px; }
     #novel { align-items: flex-end; padding: 0 10px; }
     #novel .panel { width: 100%; min-width: 0; max-width: none; height: auto; max-height: calc(66vh + 30px); margin-bottom: -30px; }
-    #novel article { padding: 22px 18px calc(70px + env(safe-area-inset-bottom, 0px)); max-height: calc(66vh + 30px); }
+    #novel article { padding: 18px 18px calc(70px + env(safe-area-inset-bottom, 0px)); max-height: calc(66vh + 30px); }
+    #nvSize { display: none !important; }   /* 174: 폰은 글씨 크기 막대 없이 가운데 크기로 고정 */
     #novel.gal { padding-top: 0; }
     #novel h1 { font-size: 30px; margin: 0 0 22px; padding-right: 108px; }
     #nvBody p { margin-bottom: 0; line-height: 1.9; }
@@ -1104,7 +1108,7 @@ function tear(ptr) {
   const s = toScreen(ptr.x, ptr.y);
   flyers.push({ x: s[0], y: s[1], vx: dx / d * 330, vy: dy / d * 330 - 90, life: 0, r: lenPx(head.r) * 0.7, pal: P.pal, ph: Math.random() * 6.28, k: [1 + Math.random() * 0.4, 0.8 + Math.random() * 0.5, 0.15 + Math.random() * 0.2, 0.1 + Math.random() * 0.15], rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.6 });
   grabbing = null; grabP = null; needRelease = true; tornOnce = true;
-  scheduleSave(); refreshNovel();
+  scheduleSave(); refreshNovel(); schedulePrefetch();
 }
 function interact(ptr) {
   if (!ptr.down) needRelease = false;
@@ -2750,13 +2754,13 @@ addEventListener("resize", () => { if (!novel.hidden) layoutBoxes(); });
 // 소설 글씨 크기: 작게/크게 (왼쪽 맞춤 그대로)
 {
   const SIZES = [14, 17, 20], fs = document.getElementById("nvFs");   // 기본은 가운데(17)
-  let k = 1; try { const v = +localStorage.getItem("nvFs3"); if (SIZES.includes(v)) k = SIZES.indexOf(v); } catch (e) {}
+  let k = 1;   // 174: 열 때마다 가운데 크기 (기억해 두지 않음)
   const apply = () => {
     nvBody.style.setProperty("--nv-fs", SIZES[k] + "px"); fs.value = k;
-    try { localStorage.setItem("nvFs3", SIZES[k]); } catch (e) {}
     if (!novel.hidden) layoutBoxes();
   };
   fs.addEventListener("input", () => { k = +fs.value; apply(); });
+  window.__fsReset = () => { k = 1; apply(); };
   apply();
 }
 if (document.fonts) document.fonts.ready.then(() => { if (!novel.hidden) layoutBoxes(); });
@@ -2811,14 +2815,42 @@ async function aiNovel(it) {
     const j = await r.json(); trLog("AI 소설 받음", (performance.now() - t0 | 0) + "ms", j.cached ? "(저장된 것)" : "", j.title || ""); if (!j || !Array.isArray(j.paras) || !j.paras.length) throw new Error("empty"); return j;
   } finally { clearTimeout(tm); }
 }
+// 한 번 쓴 소설은 같은 젤리 · 같은 뗀 모양이면 다시 쓰지 않음 (이 브라우저에도 저장, 서버 novels 표에도 저장)
+const NOVEL_CACHE = new Map();
+const fnv = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
+// 같은 사람(답) · 같은 뗀 모양 · 같은 언어면 같은 소설
+const novelSig = it => [NV_LANG, NOVEL_MODE, fnv(JSON.stringify(it.mem.kept.map(m => [m.k, m.a]).sort())), it.mem.gone.map(m => m.k).sort().join(",")].join("|");
+try { const o = JSON.parse(localStorage.getItem("aml-nov") || "{}"); for (const k in o) NOVEL_CACHE.set(k, o[k]); } catch (e) {}
+const novelPending = new Map();
+function aiNovelCached(it) {
+  const sg = novelSig(it); if (NOVEL_CACHE.has(sg)) return Promise.resolve(NOVEL_CACHE.get(sg));
+  if (novelPending.has(sg)) return novelPending.get(sg);
+  const pr = aiNovel(it).then(r => { NOVEL_CACHE.set(sg, r); if (!galMode) setTimeout(() => scheduleSave(true), 0); try { const o = JSON.parse(localStorage.getItem("aml-nov") || "{}"); o[sg] = r; const ks = Object.keys(o); if (ks.length > 40) delete o[ks[0]]; localStorage.setItem("aml-nov", JSON.stringify(o)); } catch (e) {} return r; })
+    .finally(() => novelPending.delete(sg));
+  novelPending.set(sg, pr); return pr;
+}
+// About My Life 버튼: 지금 남은 기억으로 소설을 미리 다 써 둔 뒤에야 서서히 나타남 (기억을 떼면 다시 숨었다가, 손을 멈추고 잠깐 뒤 새로 씀)
+let preT = 0, preSig = "";
+function schedulePrefetch(delay) {
+  if (!AI_NOVEL || !SUPABASE_URL || ASK.active || galMode) { stopBtn.classList.remove("wait"); return; }
+  const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (!P) return;
+  const it = snapshot(P); if (!it.mem || !it.left.length) { stopBtn.classList.remove("wait"); return; }
+  const sg = novelSig(it); preSig = sg;
+  if (NOVEL_CACHE.has(sg)) { stopBtn.classList.remove("wait"); return; }
+  stopBtn.classList.add("wait"); clearTimeout(preT);
+  preT = setTimeout(() => { if (Date.now() <= AI_DOWN) { stopBtn.classList.remove("wait"); return; }
+    aiNovelCached(it).catch(e => { trLog("미리 쓰기 실패 → 틀 소설", String(e && e.name === "AbortError" ? "10초 넘음" : e)); AI_DOWN = Date.now() + 60000; })
+      .finally(() => { if (preSig === sg) stopBtn.classList.remove("wait"); }); }, delay == null ? 2200 : delay);
+}
 async function generate(it) {
   if (it.state !== "idle") return;
   it.state = "busy"; const job = novelJob;
   if (!(AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN)) trLog("AI 소설 건너뜀", { mem: !!it.mem, left: it.left.length, url: !!SUPABASE_URL, down: Date.now() <= AI_DOWN });
   if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN) {
-    it.aiBusy = true; it.paras = [{ units: [{ t: NV_LANG === "en" ? "Writing…" : "쓰는 중…", hi: false }] }]; it.note = ""; if (curItem === it) paint(it);
+    const sg = novelSig(it), pre = NOVEL_CACHE.get(sg);
+    it.aiBusy = true; it.paras = []; it.note = ""; if (curItem === it) paint(it);   // 쓰는 중이라는 글 없이 비워 둠
     try {
-      const r = await aiNovel(it); if (job !== novelJob) return;
+      const r = pre || await aiNovelCached(it); if (job !== novelJob) return;
       it.ai = r; it.title = r.title || it.name; it.aiBusy = false; it.llm = true;
       let keep = keptSet(it);   // 쓰는 동안 기억을 더 뗐으면 그 문장은 빼고 보여 줌
       if (!galMode) { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) keep = keptSet(snapshot(P)); }
@@ -2855,7 +2887,7 @@ function openNovel() {
   nvTabs.textContent = ""; nvTabs.hidden = items.length < 2;
   items.forEach(it => { const b = document.createElement("button"); b.type = "button"; b.textContent = it.eng; b.addEventListener("click", () => { paint(it); generate(it); }); nvTabs.appendChild(b); });
   novel.classList.remove("gal"); galMode = false; novel.hidden = false; stopBtn.hidden = true;
-  paint(items[0]); generate(items[0]);
+  if (window.__fsReset) window.__fsReset(); paint(items[0]); generate(items[0]);
   scheduleSave(true);
   nvTranslate();
 }
@@ -3218,7 +3250,7 @@ const TRDBG = /[?&]debug\b/.test(location.search);
 function trLog(...a) {
   console.info("[번역]", ...a); if (!TRDBG) return;
   let b = document.getElementById("trdbg");
-  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v158 기록 (번역 · AI 소설)\n"; }
+  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v159 기록 (번역 · AI 소설)\n"; }
   b.textContent += a.map(x => typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })()).join(" ").slice(0, 400) + "\n";
 }
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
@@ -3582,7 +3614,7 @@ function askFinish() {
 }
 function askBegin() {
   document.getElementById("almost").hidden = true;   // 다 굳은 젤리로 기억 떼기 시작 + 모아 보기에 저장
-  ASK.active = false; askEl.hidden = true; stopped = false; stopBtn.hidden = false;
+  ASK.active = false; askEl.hidden = true; stopped = false; stopBtn.hidden = false; setTimeout(() => schedulePrefetch(0), 0);
   ASK.rec = recordOf(); if (ASK.rec) Store[ASK.resume ? "update" : "create"](ASK.rec, ASK.token);
   try { if (ASK.rec) localStorage.setItem(MINE_KEY, JSON.stringify({ id: ASK.rec.id, token: ASK.token })); } catch (e) {}
 }
@@ -3635,6 +3667,8 @@ function recordOf() {
   const rec = { v: 1, id: (ASK.rec && ASK.rec.id) || uid(), name: C.name, eng: C.eng, pal: ASK.pal, answers: ASK.ans, layout: ASK.layout,
     alive: P ? P.alive.map(a => a ? 1 : 0) : Array(C.NP + 1).fill(1), torn: P && P.torn ? P.torn.slice() : [], rained: !!(P && P.rained), Rb, lowKind: ASK.lowKind, solid: ASK.solid, gsize: ASK.gsize, carve: 1, created: (ASK.rec && ASK.rec.created) || Date.now() };
   try { Object.assign(rec, shapeSnap(P, (ASK.rec && ASK.rec.face) || null)); } catch (e) {}
+  try { if (P) { const it = snapshot(P), sg = it.mem && novelSig(it), nv = Object.assign({}, (ASK.rec && ASK.rec.novels) || {}); if (sg && NOVEL_CACHE.has(sg)) nv[sg] = NOVEL_CACHE.get(sg);
+    const ks = Object.keys(nv); while (ks.length > 6) delete nv[ks.shift()]; if (ks.length) rec.novels = nv; } } catch (e) {}   // 이 젤리로 쓴 소설은 기록에 같이 (모아 보기 어디서 열어도 같은 소설)
   return rec;
 }
 let saveT = 0;
@@ -4509,11 +4543,11 @@ function startWorld(THREE, list) {
 function stopWorld() { if (G3.cleanup) { G3.cleanup(); G3.cleanup = null; } }
 let nvRec = null;
 function openRecordNovel(rec) {
-  nvRec = rec;
+  nvRec = rec; if (rec.novels) for (const k in rec.novels) if (!NOVEL_CACHE.has(k)) NOVEL_CACHE.set(k, rec.novels[k]);
   const C = buildCustom(rec.answers || {}, rec.layout), al = rec.alive || [];
   const it = storyItem(C, i => !!al[i], !!rec.rained, rec.torn);
   galMode = true; novel.classList.add("gal"); novel.hidden = false;
-  items = [it]; nvTabs.hidden = true; paint(it); generate(it);
+  items = [it]; nvTabs.hidden = true; if (window.__fsReset) window.__fsReset(); paint(it); generate(it);
   nvTranslate();
 }
 document.getElementById("galClose").addEventListener("click", () => { musicOff(); stopWorld(); location.href = location.pathname; });   // 첫 화면으로 (내 젤리는 My Jelly로 이어 뗌)
