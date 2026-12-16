@@ -3151,7 +3151,7 @@ async function translateAll(list) {
   return true;
 }
 const QID = {}; QS.forEach((q, i) => { if (i) QID[q.k] = i; });   // 이름 말고는 질문 순서가 기억 번호
-const ASK_ORDER = ["name", "age", "gender", "home", "homeSense", "family", "child", "childBook", "childFriend", "leave", "precious", "pastHouse", "good", "bad", "word", "motto", "fear", "dream", "future", "season", "food", "like", "live", "companion", "days", "friend", "keep", "annoy", "place", "recent1", "recent2", "today"].map(k => QS.findIndex(q => q.k === k));   // 묻는 순서 (문장 모음 순서)
+const ASK_ORDER = ["name", "age", "gender", "home", "homeSense", "family", "child", "childBook", "childFriend", "leave", "live", "companion", "days", "place", "friend", "precious", "like", "food", "good", "bad", "word", "fear", "motto", "dream", "recent1", "recent2", "today", "pastHouse", "future", "season", "keep", "annoy"].map(k => QS.findIndex(q => q.k === k));   // 묻는 순서 (문장 모음 순서)
 const RND_N = 3;   // 랜덤 질문 중 몇 개를 물을지
 function pickQA() {   // 기본 질문은 모두, 랜덤 질문은 RND_N개만 골라 문장 모음 순서대로
   const rnd = ASK_ORDER.filter(i => QS[i].rnd && !QS[i].off).sort(() => Math.random() - 0.5).slice(0, RND_N);
