@@ -307,13 +307,10 @@
   @media (max-width: 700px) { body:not(.lang-en) #bgBtn, body:not(.lang-en) #backBtn { font-size: calc(12.6px * var(--ko-k)); padding: calc(8.4px + 12.6px * (1 - var(--ko-k)) / 2) 14.4px; }
     body.lang-en #bgBtn, body.lang-en #backBtn { padding: calc(7px + 0.111em) 12px calc(7px - 0.111em); } }
   /* 188: 세로 폰 첫 화면. 젤리와 문장을 세로로 세워 화면을 채우고, ?·IA는 왼쪽 위, Yes는 아래 가운데 */
-  body.intro-v #introCard { --bw: 124vw; --bh: min(76vh, 250vw); }   /* 틀을 화면보다 넓게 잡아 젤리를 옆으로 통통하게 늘려 세로 화면을 채움 */
+  body.intro-v #introCard { --bw: 100vw; --bh: min(76vh, 250vw); }   /* 틀을 화면보다 넓게 잡아 젤리를 옆으로 통통하게 늘려 세로 화면을 채움 */
   body.intro-v #introWords { top: calc(48% - var(--bh) / 2); }
   body.intro-v #introWords span { left: calc((1 - var(--y)) * 100%); top: calc(var(--x) * 100%); font-size: min(7.4vw, 3.6vh); }
-  /* you ready · let go 는 한 줄로 붙여서 */
-  body.intro-v #introWords span:nth-child(2) { left: 48.3%; top: 27%; } body.intro-v #introWords span:nth-child(3) { left: 63.2%; top: 27%; }
-  body.intro-v #introWords span:nth-child(5) { left: 42.3%; top: 68%; } body.intro-v #introWords span:nth-child(6) { left: 52.7%; top: 68%; }
-  body.intro-v.lang-en #introWords span:not(:nth-child(2)):not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(6)) { left: calc((1 - var(--ye)) * 100%); top: calc(var(--xe) * 100%); }
+  body.intro-v #introWords span { transition: none; }   /* 자리는 덩어리에 맞춰 JS가 정함 */
   body.intro-v #introCard > #introAbout { left: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; width: var(--ib-h2); padding: 0; justify-content: center; }
   body.intro-v #introCard #introNav { left: calc(14px + var(--ib-h2) + 8px); right: auto; top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; }
   body.intro-v #introCard #ready { bottom: var(--ib-b); }
@@ -507,7 +504,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v163";
+const APP_VER = "v164";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) document.body.classList.add("intro-v");
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -1937,6 +1934,41 @@ function rotShape(sk) {   // 188: 첫 화면 젤리 모양을 시계 방향으�
   let s2 = ""; for (const v of fat) s2 += String.fromCharCode(v);
   return { shape: { w: W2, h: H2, b: btoa(s2) }, box: [x0 / W2, y0 / H2, (x1 + 1) / W2, (y1 + 1) / H2] };
 }
+// 188: 세로 폰 첫 화면 젤리 시안 (?iv=1~10). 데스크탑처럼 통통한 덩어리와 가는 목이 번갈아: 덩어리(Are / you ready / to / let go / ?)를 가는 줄기가 이음
+// 각 시안: 덩어리 [x, y, 가로 반지름, 세로 반지름] (틀 너비·높이 비율), 목 굵기(너비 비율), 줄기가 지나는 사이 점들
+const IV_SET = {
+  1: { n: [[.6,.12,.17,.075],[.44,.3,.3,.1],[.7,.47,.12,.05],[.38,.65,.27,.095],[.66,.88,.07,.035]], neck: .045, via: [[.52,.2],[.62,.39],[.55,.56],[.5,.8]] },
+  2: { n: [[.72,.1,.15,.07],[.36,.29,.3,.095],[.74,.47,.12,.05],[.32,.66,.27,.09],[.7,.88,.07,.035]], neck: .042, via: [[.6,.18],[.6,.38],[.5,.56],[.5,.8]] },
+  3: { n: [[.5,.13,.24,.1],[.5,.33,.32,.11],[.62,.5,.1,.045],[.45,.66,.22,.075],[.6,.86,.06,.03]], neck: .04, via: [[.42,.23],[.66,.42],[.52,.58],[.42,.78]] },
+  4: { n: [[.55,.1,.1,.045],[.45,.27,.27,.085],[.66,.44,.12,.055],[.45,.65,.33,.12],[.5,.9,.09,.045]], neck: .04, via: [[.42,.18],[.62,.35],[.62,.54],[.68,.8]] },
+  5: { n: [[.5,.11,.16,.07],[.5,.29,.32,.1],[.5,.46,.11,.05],[.5,.64,.3,.1],[.5,.86,.07,.035]], neck: .05, via: [[.58,.2],[.42,.38],[.58,.55],[.42,.76]] },
+  6: { n: [[.74,.1,.15,.065],[.6,.29,.3,.095],[.5,.46,.12,.05],[.36,.64,.28,.095],[.28,.86,.07,.035]], neck: .04, via: [[.72,.2],[.48,.38],[.48,.55],[.22,.76]] },
+  7: { n: [[.42,.11,.17,.075],[.56,.29,.3,.1],[.36,.46,.12,.05],[.55,.63,.28,.095],[.42,.85,.075,.035]], neck: .04, via: [[.52,.2],[.48,.38],[.44,.55],[.8,.76],[.72,.92],[.5,.94]] },
+  8: { n: [[.6,.12,.09,.04],[.44,.3,.33,.115],[.66,.47,.08,.036],[.4,.65,.3,.105],[.62,.88,.06,.03]], neck: .042, via: [[.5,.2],[.68,.4],[.56,.56],[.55,.8]] },
+  9: { n: [[.58,.11,.18,.08],[.42,.3,.3,.105],[.66,.47,.13,.055],[.4,.65,.28,.1],[.62,.87,.08,.04]], neck: .07, via: [[.48,.2],[.6,.39],[.56,.56],[.52,.79]] },
+  10: { n: [[.52,.1,.16,.07],[.44,.28,.3,.095],[.64,.45,.12,.05],[.42,.62,.27,.09],[.5,.84,.06,.03]], neck: .04, via: [[.42,.19],[.62,.37],[.56,.53],[.75,.72],[.72,.86],[.6,.9]] },
+};
+const IV = +(new URLSearchParams(location.search).get("iv") || 1);
+function portraitShape(wPx, hPx) {
+  const V = IV_SET[IV] || IV_SET[1], W = 200, H = Math.max(200, Math.round(200 * hPx / Math.max(1, wPx)));
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = g.strokeStyle = "#000";
+  const P = [V.n[0], ...V.via.slice(0, 1), V.n[1], ...V.via.slice(1, 2), V.n[2], ...V.via.slice(2, 3), V.n[3], ...V.via.slice(3), V.n[4]].map(p => [p[0] * W, p[1] * H]);
+  g.lineWidth = V.neck * W; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(P[0][0], P[0][1]);   // 가는 줄기: 점들을 부드럽게 잇는 곡선
+  for (let i = 1; i < P.length - 1; i++) { const m = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2]; g.quadraticCurveTo(P[i][0], P[i][1], m[0], m[1]); }
+  g.lineTo(P[P.length - 1][0], P[P.length - 1][1]); g.stroke();
+  for (const [x, y, rx, ry] of V.n) { g.beginPath(); g.ellipse(x * W, y * H, rx * W, ry * H, 0, 0, 7); g.fill(); }   // 통통한 덩어리
+  const d = g.getImageData(0, 0, W, H).data, by = new Uint8Array(Math.ceil(W * H / 8)); let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 128) { by[i >> 3] |= 1 << (i & 7); const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  let b = ""; for (const v of by) b += String.fromCharCode(v);
+  return { shape: { w: W, h: H, b: btoa(b) }, box: [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H], words: V.n.map(p => [p[0], p[1]]),
+    lumps: V.n.map(([x, y, rx], k) => [x, y, Math.max(.04, rx * .55), [3.1, 12, 3, 5.6, 2.2][k], k * 1.3]) };
+}
+function placePortraitWords(words) {   // 글자는 덩어리 가운데에. you ready · let go 는 한 줄로 붙여서
+  const sp = [...document.querySelectorAll("#introWords span")], box = document.getElementById("introWords").getBoundingClientRect(); if (!box.width) return;
+  const put = (els, [x, y]) => { const ws = els.map(e => e.offsetWidth), gap = parseFloat(getComputedStyle(els[0]).fontSize) * 0.45, tot = ws.reduce((a, b) => a + b, 0) + gap * (els.length - 1);
+    let cx = x * box.width - tot / 2; els.forEach((e, i) => { e.style.left = ((cx + ws[i] / 2) / box.width * 100) + "%"; e.style.top = (y * 100) + "%"; cx += ws[i] + gap; }); };
+  put([sp[0]], words[0]); put([sp[1], sp[2]], words[1]); put([sp[3]], words[2]); put([sp[4], sp[5]], words[3]); put([sp[6]], words[4]);
+}
 const rotLumps = L => L.map(([fx, fy, fr, per, ph]) => [1 - fy, fx, fr * 338 / 192, per, ph]);
 function introSketchShape() {
   const W = 338, H = 192, bin = atob(INTRO_SHAPE_B64); let x0 = W, x1 = 0, y0 = H, y1 = 0;
@@ -2005,7 +2037,9 @@ function introJelly(cv) {
       // kor: 그린 스케치 모양, 민트 젤리 / eng: 여섯 덩어리(Are / you / ready / to let / go / ?), 하늘색 바탕 위 빨간 젤리
       // 숨쉬기 덩어리: 틀 안 x, y, 반지름(틀 폭 비율), 한 번 숨 쉬는 데 걸리는 초, 시작 위상
       const LUMPS0 = [[0.15, 0.44, 0.075, 3.1, 0.0], [0.31, 0.39, 0.09, 12, 1.7], [0.45, 0.33, 0.05, 3, 3.1], [0.64, 0.53, 0.085, 5.6, 4.4], [0.75, 0.62, 0.05, 2.2, 2.3], [0.905, 0.42, 0.045, 4.4, 5.2]];
-      const SK = INTRO_V ? rotShape(introSketchShape()) : introSketchShape(), LUMPS = INTRO_V ? rotLumps(LUMPS0) : LUMPS0, SID = INTRO_V ? "intro-sketch-v" : "intro-sketch";
+      const wr0 = document.getElementById("introWords").getBoundingClientRect(), PV = INTRO_V ? portraitShape(wr0.width || innerWidth, wr0.height || innerHeight * 0.76) : null;
+      if (PV) { placePortraitWords(PV.words); document.fonts && document.fonts.ready.then(() => placePortraitWords(PV.words)); }
+      const SK = PV || introSketchShape(), LUMPS = PV ? PV.lumps : LUMPS0, SID = INTRO_V ? "intro-v" + IV : "intro-sketch";
       const K = mk(cv, SK, SID, IJ_COL.ko.jelly, false, [0x8fbf3a, 0xbcf855, 0xffb0e3, 0xffffff], 0x7fa83a, LUMPS);
       const E = mk(cv2, SK, SID, IJ_COL.en.jelly, true, envOf(IJ_COL.en.bg, IJ_COL.en.jelly), shade(IJ_COL.en.bg, -0.3).getHex(), LUMPS);
       // 색 고르기(?palette): 바탕·젤리 색을 바꾸면 바로 다시 칠함
