@@ -1,7 +1,8 @@
 // About My Life: 남은 기억과 떼어 낸 기억으로 짧은 소설을 쓰는 함수 (Supabase Edge Function, 이름: novel)
-// 받는 것: { id, lang: "ko"|"en", name, kept: [{k,q,a}], gone: [{k,q,a}] }   (gone은 떼어 낸 순서)
+// 받는 것: { id, lang: "ko"|"en", name, mode, kept: [{k,q,a}], gone: [{k,q}] }   (gone은 떼어 낸 순서, 답은 없음)
 // 돌려주는 것: { title, paras: [[{ t: "문장", k: ["쓴 기억 키"] }]] }
-// 비밀 값(Secrets): ANTHROPIC_API_KEY. 모델은 CLAUDE_NOVEL_MODEL로 바꿀 수 있음 (기본 claude-sonnet-5-5)
+// 비밀 값(Secrets): ANTHROPIC_API_KEY. 모델은 CLAUDE_NOVEL_MODEL로 바꿀 수 있음 (기본 claude-haiku-5-5: 10초 안에 오도록 빠른 모델)
+// mode: "gap" 떼어 낸 기억의 빈자리를 둠 (내용은 받지도 쓰지도 않음) / "kept" 남은 기억만으로 씀
 // 같은 젤리, 같은 남은 기억, 같은 언어면 novels 표에 저장된 소설을 그대로 돌려줌 (다시 쓰지 않음)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -12,37 +13,36 @@ const CORS = {
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-type M = { k: string; q: string; a: string | null };
+type M = { k: string; q: string; a?: string | null };
 
-// 떼어 낸 기억 종류마다: 남이 그걸 건드리는데 인물은 반응하지 못하는 장면의 실마리
+// 떼어 낸 기억 종류마다: 그 기억이 있던 자리를 남이 스치는데, 인물은 알아듣지 못하는 장면의 실마리.
+// 떼어 낸 답은 이 함수로 보내지도 않고, 소설에도 절대 나오지 않음 (모아 보기에서 남들이 읽어도 뗀 기억은 다시 드러나지 않게)
 const GAP: Record<string, string> = {
-  name: "누가 그 이름을 부르는데, 인물은 자기 이름인 줄 모르고 지나친다.",
-  nickname: "오랜만에 만난 사람이 그 별명으로 부르는데, 인물은 대답할 때를 놓친다.",
-  heard: "누군가 똑같은 말을 하는데, 인물에게는 처음 듣는 말처럼 들린다.",
-  habit: "손이나 몸이 저절로 그 습관을 하려는데, 인물은 왜 그러는지 모른다.",
-  word: "누가 인물을 그 말로 소개하는데, 인물은 그게 자기 이야기인지 확신하지 못한다.",
-  self: "누가 '너 원래 그런 사람이잖아'라고 하는데, 인물은 맞장구를 치지 못한다.",
-  role: "모임에서 다들 인물이 그 역할을 하길 기다리는데, 인물은 그걸 모른다.",
-  precious: "그 사람에게서 연락이 오는데, 저장된 이름이 낯설다.",
-  family: "어릴 적 집 이야기가 나오는데, 인물은 그 자리에 누가 있었는지 말하지 못한다.",
-  childFriend: "그 친구를 아는 사람이 안부를 묻는데, 인물은 누구 이야기인지 모른다.",
-  home: "같은 동네 말씨나 지명을 듣는데, 인물은 왜 반가운지 모른다.",
-  homeSense: "그 소리나 냄새가 스치는데, 인물은 발걸음을 멈추고도 이유를 모른다.",
-  food: "늘 가던 가게 주인이 '늘 먹던 걸로?' 하고 묻는다.",
-  like: "누가 그걸 같이 하자고 하는데, 인물은 그게 자기가 좋아하던 건지 모른다.",
-  good: "다들 인물이 그걸 잘한다고 믿고 맡기는데, 인물은 처음 해 보는 사람처럼 군다.",
-  bad: "인물이 늘 피하던 그 일을, 오늘은 아무렇지 않게 해 버린다.",
-  fear: "늘 무서워하던 것 앞에서 인물이 멀쩡하자, 곁의 사람이 놀란다.",
-  motto: "누가 그 문장을 말하는데, 인물은 어디서 들은 말인지 떠올리지 못한다.",
+  name: "누가 인물의 이름을 부르는데, 인물은 자기를 부른 줄 모르고 지나친다. 그 이름은 글에 쓰지 않는다.",
+  nickname: "오랜만에 만난 사람이 인물을 어떤 별명으로 부르는데, 인물은 대답할 때를 놓친다. 별명은 글에 쓰지 않는다.",
+  heard: "누군가 인물에게 어떤 말을 하는데, 인물에게는 처음 듣는 말처럼 들린다. 그 말의 내용은 쓰지 않는다.",
+  word: "누가 인물을 남에게 어떤 말로 소개하는데, 인물은 그게 자기 이야기인지 몰라 웃기만 한다. 그 말은 쓰지 않는다.",
+  self: "누가 '너 원래 그런 사람이잖아'라고 하는데, 인물은 어떤 사람을 말하는지 몰라 맞장구를 치지 못한다.",
+  role: "모임에서 다들 인물을 쳐다보며 무언가를 기다리는데, 인물은 자기가 뭘 해야 하는지 모른다.",
+  habit: "누가 '요즘은 안 하네?' 하고 묻는데, 인물은 무엇을 말하는지 모른다. 그 습관은 쓰지 않는다.",
+  precious: "누가 '그 사람은 잘 지내?' 하고 안부를 묻는데, 인물은 누구를 말하는지 몰라 잘 지낸다고만 한다.",
+  family: "누가 어릴 적 집 이야기를 꺼내는데, 인물은 그 집에 누가 있었는지 말하지 못한다.",
+  childFriend: "누가 어릴 적 친구의 안부를 묻는데, 인물은 누구 이야기인지 모른다.",
+  home: "누가 '거기 출신이지?' 하고 묻는데, 인물은 어디를 말하는지 몰라 고개만 끄덕인다.",
+  homeSense: "어떤 소리나 냄새가 스치자 곁의 사람이 멈춰 서는데, 인물은 왜 멈추는지 모른다.",
+  food: "늘 가던 가게 주인이 '늘 먹던 걸로?' 하고 묻는데, 인물은 그게 뭐였는지 모른다. 음식 이름은 쓰지 않는다.",
+  like: "누가 '그거 요즘도 해?' 하고 묻는데, 인물은 무엇을 말하는지 모른다.",
+  good: "다들 인물에게 무언가를 맡기려 하는데, 인물은 자기가 그걸 잘했는지 모른다.",
+  bad: "곁의 사람이 '너 그거 못하잖아' 하고 대신 나서는데, 인물은 무엇을 말하는지 모른다.",
+  fear: "곁의 사람이 '너 여기 괜찮아?' 하고 묻는데, 인물은 왜 묻는지 모른다.",
+  motto: "누가 '네가 늘 하던 말 있잖아' 하는데, 인물은 그 말이 떠오르지 않는다.",
   dream: "누가 '그거 아직 하고 싶어?' 하고 묻는데, 인물은 무엇을 말하는지 모른다.",
-  leave: "처음 집을 떠나던 날 이야기가 나오는데, 인물만 그날을 모른다.",
-  days: "하루를 채우던 일에서 연락이 오는데, 인물은 왜 거기 가야 하는지 모른다.",
-  age: "누가 나이를 묻는데, 인물은 대답하기 전에 오래 손가락을 꼽는다.",
-  gender: "",
-  child: "어릴 적 그 장면을 함께 겪은 사람이 그 이야기를 꺼내는데, 인물은 처음 듣는 얼굴을 한다.",
-  recent1: "같이 있던 사람이 그 일 이야기를 하며 웃는데, 인물은 따라 웃기만 한다.",
-  recent2: "같이 있던 사람이 그 일 이야기를 하며 웃는데, 인물은 따라 웃기만 한다.",
-  today: "오늘 여기 오기 전 일을 누가 묻는데, 인물은 대답하지 못한다.",
+  leave: "누가 처음 집을 떠나던 날 이야기를 꺼내는데, 인물만 그날을 모른다.",
+  days: "어딘가에서 '오늘 안 와?' 하고 연락이 오는데, 인물은 어디를 말하는지 모른다.",
+  child: "어릴 적을 같이 보낸 사람이 '그때 기억나?' 하고 웃는데, 인물은 따라 웃기만 한다.",
+  recent1: "같이 있던 사람이 얼마 전 일을 이야기하며 웃는데, 인물은 따라 웃기만 한다.",
+  recent2: "같이 있던 사람이 얼마 전 일을 이야기하며 웃는데, 인물은 따라 웃기만 한다.",
+  today: "누가 '여기 오기 전에 뭐 했어?' 하고 묻는데, 인물은 대답하지 못한다.",
 };
 const GENRE = ["일상 미스터리", "짧은 로맨스", "작은 소동극", "기묘한 이야기", "성장 이야기"];
 const TIME = ["이른 아침", "점심 무렵", "해 질 녘", "늦은 밤", "막차 시간"];
@@ -51,27 +51,27 @@ const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.im
 
 const STYLE = `✢ 작은 사과 모양 공을 던지자 플루는 그것을 물어 가져왔다. 몇 번을 반복해도, 아무리 멀리 굴러가도, 포기하는 일 없이 물어왔다. 나는 어째선지..... 내가 플루랑 놀아주는 게 아니라 플루가 나랑 놀아준다고 느꼈다.
 ✢ 기억이란 쇠퇴하지. 그리고 소중한 것은 다시 생겨나.
-✢ 지하실에서 원통 사이를 내달리던 라미가 외치던 한 문장처럼, 플루가 느리게라도 입에 공을 물고 내게 돌아왔던 것처럼. 이 외로움은 내 몫으로 주어진 것일 테다.`;
+✢ 지하실에서 원통 사이를 내달리던 라미가 외치던 한 문장처럼, 플루가 느리게라도 입에 공을 물고 내게 돌아왔던 것처럼. 이 외로움은 내 몫으로 주어진 것일 테다.
+✢ 괴로웠던 날들도 오로지 괴로움으로 기억하고 있지는 않은 것 같다. 젊어서 그랬는지 원래 성격인지 선선히 씻겨가버렸다. 땀띠 나던 여름의 더위를 잊었듯이, 아이롱으로 데운 천을 감각 없는 무릎에 대고 버티던 겨울을 잊었듯이, 이르게 위력을 잃은 태풍의 이름을 잊었듯이.`;
 
-function prompt(b: { id: string; lang: string; name: string; kept: M[]; gone: M[] }) {
+function prompt(b: { id: string; lang: string; name: string; kept: M[]; gone: M[]; mode: string }) {
   const en = b.lang === "en", h = hash(b.id + b.gone.map((g) => g.k).join(","));
   const ans = (m: M) => m.a === null ? "(잘 모르겠다고 답함)" : m.a;
-  const center = b.gone.find((g) => g.a !== null && GAP[g.k]) || null;
+  const gapOn = b.mode !== "kept", center = gapOn ? b.gone.find((g) => GAP[g.k]) || null : null;
   const nameGone = b.gone.some((g) => g.k === "name");
-  return `너는 ${en ? "영어" : "한국어"} 단편을 쓰는 작가다. 한 사람이 자기 기억 몇 개를 떼어 낸 뒤의 하루를 짧은 소설로 쓴다.
+  return `너는 ${en ? "영어" : "한국어"} 단편을 쓰는 작가다. ${gapOn ? "한 사람이 자기 기억 몇 개를 떼어 낸 뒤의 하루를" : "한 사람의 하루를"} 짧은 소설로 쓴다.
 
 [재료]
 - 인물 이름: ${nameGone ? "없음 (이름을 떼어 냈다. 이름을 쓰지 말고, 남이 부를 때는 다른 호칭이나 빈 대답으로 처리한다)" : b.name}
 - 남아 있는 기억 (키: 질문 → 답):
 ${b.kept.filter((m) => m.k !== "name").map((m) => `  ${m.k}: ${m.q} → ${ans(m)}`).join("\n") || "  (없음)"}
-- 떼어 낸 기억 (떼어 낸 순서. 인물은 이걸 모른다. 독자만 알게 한다):
-${b.gone.map((m) => `  ${m.k}: ${m.q} → ${ans(m)}`).join("\n") || "  (없음)"}
-- 이야기의 빈자리: ${center ? `${center.k} (원래 답: ${center.a}). 장면 실마리: ${GAP[center.k]}` : "떼어 낸 기억이 없거나 쓸 수 없으니, 남은 기억 하나로 작은 사건을 만든다."}
-- 이번 소설의 조건: 장르 ${GENRE[h % GENRE.length]}, 시간 ${TIME[(h >> 3) % TIME.length]}, 시점 1인칭, 시작 장소 ${PLACE[(h >> 6) % PLACE.length]}
+${gapOn ? `- 떼어 낸 기억의 종류 (답은 주지 않는다. 짐작해서 지어내지도 않는다): ${b.gone.map((m) => m.q).join(" / ") || "없음"}
+- 이야기의 빈자리: ${center ? `${center.q.replace(/[?.\s]+$/, "")}. 장면 실마리: ${GAP[center.k]}` : "없음. 남은 기억 하나로 작은 사건을 만든다."}` : "- 떼어 낸 기억은 다루지 않는다. 남은 기억만으로 쓴다."}
+- 이번 소설의 조건: 장르 ${GENRE[h % GENRE.length]}, 시간 ${TIME[(h >>> 3) % TIME.length]}, 시점 1인칭, 시작 장소 ${PLACE[(h >>> 6) % PLACE.length]}
 
 [쓰는 법]
 1. 남아 있는 기억 중 1~2개만 사건의 씨앗으로 쓴다. 나머지는 장면에 자연스럽게 필요할 때만 쓰고, 안 써도 된다.
-2. 빈자리는 다른 사람의 말이나 사물이 한 번 건드리게 한다. 떼어 낸 원래 답은 다른 사람의 대사로만 한 번 나오고, 인물은 그게 자기 것인 줄 끝까지 모른다. 사라졌다는 설명은 하지 않는다.
+2. ${gapOn ? "빈자리는 다른 사람의 말이 한 번 스치게 한다. 그 말이 무엇을 가리키는지는 끝까지 밝히지 않고, 인물은 알아듣지 못한 채 지나간다. 떼어 낸 기억의 내용을 짐작하게 하는 단어도 쓰지 않는다. 사라졌다는 설명도 하지 않는다." : "떼어 낸 기억이나 잊음에 대한 이야기는 하지 않는다. 지금 남아 있는 것들로 된 하루를 쓴다."}
 3. 하루 안의 한 사건만 쓴다. 인물이 무언가를 원하고, 어긋나고, 마지막에 작은 행동 하나를 한다. 결말은 장면이나 행동으로 끝내고 의미를 정리하지 않는다.
 4. 답을 그대로 붙여 넣지 않는다. "떡볶이를 좋아한다" 대신 떡볶이를 먹는 장면을 쓴다.
 5. 대화를 세 번 이상 넣는다. 사람이 실제로 하는 말처럼 짧고 어긋나게.
@@ -87,7 +87,7 @@ ${b.gone.map((m) => `  ${m.k}: ${m.q} → ${ans(m)}`).join("\n") || "  (없음)"
 ${STYLE}
 
 [분량과 출력]
-- ${en ? "Write in natural English, about 250 to 400 words" : "1,000~1,600자"}, 4~8문단
+- ${en ? "Write in natural English, about 180 to 280 words" : "700~1,000자"}, 4~7문단 (짧게. 빨리 읽히게)
 - JSON만 출력한다. 다른 말은 쓰지 않는다:
 {"title": "제목", "paras": [[{"t": "문장", "k": ["이 문장에 쓴 기억 키"]}]]}
 - 문장마다 그 문장에 쓴 남은 기억의 키를 k에 넣는다 (위 목록의 키만, 이름을 쓰면 "name"). 기억을 쓰지 않은 문장과 빈자리를 건드리는 문장은 "k": [] 로 둔다.`;
@@ -98,14 +98,14 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json();
     const clip = (a: unknown): M[] => (Array.isArray(a) ? a : []).slice(0, 40).map((m: M) => ({ k: String(m.k).slice(0, 20), q: String(m.q || "").slice(0, 80), a: m.a === null ? null : String(m.a).slice(0, 200) }));
-    const body = { id: String(b.id || "local").slice(0, 60), lang: b.lang === "en" ? "en" : "ko", name: String(b.name || "").slice(0, 40), kept: clip(b.kept), gone: clip(b.gone) };
-    const sig = [body.id, body.lang, body.kept.map((m) => m.k).sort().join(","), body.gone.map((m) => m.k).join(",")].join("|");
+    const body = { id: String(b.id || "local").slice(0, 60), lang: b.lang === "en" ? "en" : "ko", name: String(b.name || "").slice(0, 40), kept: clip(b.kept), gone: clip(b.gone).map((m) => ({ k: m.k, q: m.q })), mode: b.mode === "kept" ? "kept" : "gap" };
+    const sig = [body.id, body.lang, body.mode, body.kept.map((m) => m.k).sort().join(","), body.gone.map((m) => m.k).join(",")].join("|");
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     if (body.id !== "local") { const { data } = await sb.from("novels").select("title,paras").eq("sig", sig).maybeSingle(); if (data) return json({ ...data, cached: true }); }
     const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return json({ error: "no key" }, 502);
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: Deno.env.get("CLAUDE_NOVEL_MODEL") || "claude-sonnet-5-5", max_tokens: 4000, messages: [{ role: "user", content: prompt(body) }] }),
+      body: JSON.stringify({ model: Deno.env.get("CLAUDE_NOVEL_MODEL") || "claude-haiku-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(body) }] }),
     });
     if (!r.ok) { const t = await r.text(); console.log("Claude 오류", r.status, t); return json({ error: "claude", status: r.status }, 502); }
     const j = await r.json(), t = (j.content || []).map((c: { text?: string }) => c.text || "").join("");

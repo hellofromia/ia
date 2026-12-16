@@ -2793,13 +2793,14 @@ function parseNovel(raw) {
 const USE_AI_NOVEL = false;   // true면 AI가 새로 씀. 지금은 미리 쓴 인생 이야기를 남은 기억에 맞춰 보여줌
 // AI 소설 (Supabase 'novel' 함수): 떼어 낸 기억을 빈자리로 두고 한 편을 씀. 실패하면 지금의 틀 소설로 대신
 const AI_NOVEL = true; let AI_DOWN = 0;
+const NOVEL_MODE = "gap";   // "gap": 떼어 낸 기억의 빈자리를 둠 (뗀 답은 보내지도 쓰지도 않음) / "kept": 남은 기억만으로 씀
 const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) => ({ t: u.t, hi: true, key: "a" + pi + "_" + ui, ks: u.k || [] })).filter(u => u.ks.every(k => keep.has(k))) })).filter(p => p.units.length);
 const keptSet = it => new Set((it.mem ? it.mem.kept : []).map(m => m.k));
 async function aiNovel(it) {
   const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000);   // 10초 안에 안 오면 틀 소설로
   try { const r = await fetch(`${SUPABASE_URL}/functions/v1/novel`, { method: "POST", signal: ctl.signal, headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }),
-      body: JSON.stringify({ id: rid, lang: NV_LANG, name: it.name, kept: it.mem.kept, gone: it.mem.gone }) });
+      body: JSON.stringify({ id: rid, lang: NV_LANG, mode: NOVEL_MODE, name: it.mem.kept.some(m => m.k === "name") ? it.name : "", kept: it.mem.kept, gone: it.mem.gone.map(m => ({ k: m.k, q: m.q })) }) });   // 뗀 기억은 종류만
     if (!r.ok) throw new Error("novel " + r.status); const j = await r.json(); if (!j || !Array.isArray(j.paras) || !j.paras.length) throw new Error("empty"); return j;
   } finally { clearTimeout(tm); }
 }
