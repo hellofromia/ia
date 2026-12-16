@@ -1,7 +1,7 @@
 // About My Life: 남은 기억과 떼어 낸 기억으로 짧은 소설을 쓰는 함수 (Supabase Edge Function, 이름: novel)
 // 받는 것: { id, lang: "ko"|"en", name, mode, kept: [{k,q,a}], gone: [{k,q}] }   (gone은 떼어 낸 순서, 답은 없음)
 // 돌려주는 것: { title, paras: [[{ t: "문장", k: ["쓴 기억 키"] }]] }
-// 비밀 값(Secrets): ANTHROPIC_API_KEY. 모델은 CLAUDE_NOVEL_MODEL로 바꿀 수 있음 (기본 claude-haiku-5-5: 10초 안에 오도록 빠른 모델)
+// 비밀 값(Secrets): GEMINI_API_KEY (무료) 또는 ANTHROPIC_API_KEY (유료). 모델은 GEMINI_MODEL / CLAUDE_NOVEL_MODEL로 바꿀 수 있음
 // mode: "gap" 떼어 낸 기억의 빈자리를 둠 (내용은 받지도 쓰지도 않음) / "kept" 남은 기억만으로 씀
 // 같은 젤리, 같은 남은 기억, 같은 언어면 novels 표에 저장된 소설을 그대로 돌려줌 (다시 쓰지 않음)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -103,13 +103,27 @@ Deno.serve(async (req) => {
     const sig = [body.id, body.lang, body.mode, body.kept.map((m) => m.k).sort().join(","), body.gone.map((m) => m.k).join(",")].join("|");
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     if (body.id !== "local") { const { data } = await sb.from("novels").select("title,paras").eq("sig", sig).maybeSingle(); if (data) return json({ ...data, cached: true }); }
-    const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return json({ error: "no key" }, 502);
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: Deno.env.get("CLAUDE_NOVEL_MODEL") || "claude-haiku-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(body) }] }),
-    });
-    if (!r.ok) { const t = await r.text(); console.log("Claude 오류", r.status, t); return json({ error: "claude", status: r.status }, 502); }
-    const j = await r.json(), t = (j.content || []).map((c: { text?: string }) => c.text || "").join("");
+    // 무료: Gemini (GEMINI_API_KEY, Google AI Studio 무료 등급) / 유료: Claude (ANTHROPIC_API_KEY). 둘 다 있으면 Gemini 먼저
+    const gk = Deno.env.get("GEMINI_API_KEY"), ck = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!gk && !ck) return json({ error: "no key" }, 502);
+    let t = "";
+    if (gk) {
+      const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${gk}`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt(body) }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 2500, temperature: 1 } }),
+      });
+      if (r.ok) { const j = await r.json(); t = (j.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join(""); }
+      else { console.log("Gemini 오류", r.status, await r.text()); if (!ck) return json({ error: "gemini", status: r.status }, 502); }
+    }
+    if (!t && ck) {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", headers: { "x-api-key": ck, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: Deno.env.get("CLAUDE_NOVEL_MODEL") || "claude-haiku-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(body) }] }),
+      });
+      if (!r.ok) { const e = await r.text(); console.log("Claude 오류", r.status, e); return json({ error: "claude", status: r.status }, 502); }
+      const j = await r.json(); t = (j.content || []).map((c: { text?: string }) => c.text || "").join("");
+    }
     const m = t.match(/\{[\s\S]*\}/); if (!m) return json({ error: "parse" }, 502);
     const out = JSON.parse(m[0]);
     if (!out || !Array.isArray(out.paras)) return json({ error: "shape" }, 502);
