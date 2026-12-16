@@ -2761,6 +2761,7 @@ function openNovel() {
   novel.classList.remove("gal"); galMode = false; novel.hidden = false; stopBtn.hidden = true;
   paint(items[0]); generate(items[0]);
   scheduleSave(true);
+  nvTranslate();
 }
 function restart() { askStart(); }
 stopBtn.addEventListener("click", openNovel);
@@ -2808,11 +2809,23 @@ document.getElementById("nvKind").addEventListener("click", e => {   // eng / ko
     requestAnimationFrame(() => { art.scrollTop = r * (art.scrollHeight - art.clientHeight); updBar(); });
   };
   redraw();
-  if (NV_LANG === "en") {   // 답이 한국어면 번역해서 다시 그림
-    const C = galMode && nvRec ? buildCustom(nvRec.answers || {}, nvRec.layout) : (persons.find(p => p.ci === CUSTOM_CI) || persons[0] || {}).C;
-    if (C && C.vals) { novel.classList.add("tr"); translateAll(C.vals).then(ok => { novel.classList.remove("tr"); if (ok && NV_LANG === "en" && !novel.hidden) redraw(); }); }
-  }
+  nvTranslate();
 });
+// 영어 소설을 열 때마다: 아직 번역 안 된 한국어 답을 번역해 다시 그림 (예전에는 소설창 안 kor/eng 버튼을 누를 때만 번역해서, 첫 화면에서 eng를 골라 두면 번역을 아예 안 하던 문제)
+function nvTranslate() {
+  if (NV_LANG !== "en" || novel.hidden) return;
+  const C = galMode && nvRec ? buildCustom(nvRec.answers || {}, nvRec.layout) : (persons.find(p => p.ci === CUSTOM_CI) || persons[0] || {}).C;
+  if (!C || !C.vals) return;
+  novel.classList.add("tr");
+  translateAll(C.vals).then(ok => {
+    novel.classList.remove("tr");
+    if (!ok || NV_LANG !== "en" || novel.hidden) return;
+    const art = document.getElementById("nvArt"), r = art.scrollTop / Math.max(1, art.scrollHeight - art.clientHeight);
+    if (galMode && nvRec) { const it = storyItem(buildCustom(nvRec.answers || {}, nvRec.layout), i => !!(nvRec.alive || [])[i], !!nvRec.rained, nvRec.torn); items = [it]; paint(it); generate(it); }
+    else { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) { novelJob++; const it = snapshot(P); fallbackFill(it); it.state = "done"; items = [it]; paint(it); } }
+    requestAnimationFrame(() => { art.scrollTop = r * (art.scrollHeight - art.clientHeight); updBar(); });
+  });
+}
 // 계속 진행: 같은 인물, 지금까지 뗀 기억 그대로 두고 다시 떼러 돌아감
 function fitTitle() {   // 긴 이름: 그대로 다 보여 주되, 두 줄 안에 들어오도록 글씨를 줄임 (오른쪽 글씨 크기 막대와 겹치지 않음)
   nvTitle.style.fontSize = ""; if (novel.hidden) return;
@@ -3094,11 +3107,12 @@ const NO_E = { gender: "I decided not to say what my gender is.", age: "I don't 
 let NV_LANG = window.__NVL || "ko"; document.getElementById("novel").classList.toggle("en", NV_LANG === "en");   // 첫 화면에서 고른 말
 // 답 번역 (eng): 한 번 번역한 답은 이 브라우저에 기억해 둠. Claude 안에서는 Claude가, 밖(GitHub Pages)에서는 무료 번역기가 번역
 // ?debug 를 주소 끝에 붙이면 번역 과정을 화면 왼쪽 아래에 보여 줌 (아이패드처럼 콘솔을 못 볼 때)
+const TR_TRIED = new Set();   // 이번 방문에서 이미 번역을 시도한 답 (실패해도 같은 답을 계속 다시 보내지 않게)
 const TRDBG = /[?&]debug\b/.test(location.search);
 function trLog(...a) {
   console.info("[번역]", ...a); if (!TRDBG) return;
   let b = document.getElementById("trdbg");
-  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v143 번역 기록\n"; }
+  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v144 번역 기록\n"; }
   b.textContent += a.map(x => typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })()).join(" ").slice(0, 400) + "\n";
 }
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
@@ -3106,7 +3120,7 @@ const hasKo = t => /[\uac00-\ud7a3]/.test(t);
 // 영어 소설에 들어갈 답: 번역이 있으면 번역, 아직 없으면 한글이 섞이지 않게 로마자로 (번역이 오면 다시 그림)
 const enOf = v => TR[v] || (hasKo(v) ? v.replace(/[\uac00-\ud7a3]+/g, w => romanize(w).toLowerCase()) : v);
 async function translateAll(list) {
-  const need = [...new Set(list.filter(t => t && hasKo(t) && !TR[t]))]; trLog("번역할 답", need.length + "개"); if (!need.length) return false;
+  const need = [...new Set(list.filter(t => t && hasKo(t) && !TR[t] && !TR_TRIED.has(t)))]; need.forEach(t => TR_TRIED.add(t)); trLog("번역할 답", need.length + "개"); if (!need.length) return false;
   const tmo = (pr, ms) => Promise.race([pr, new Promise((_, rj) => setTimeout(() => rj(new Error("timeout")), ms))]);
   let out = null;
   try {   // 1) Claude (아티팩트 안에서만)
@@ -4139,6 +4153,7 @@ function openRecordNovel(rec) {
   const it = storyItem(C, i => !!al[i], !!rec.rained, rec.torn);
   galMode = true; novel.classList.add("gal"); novel.hidden = false;
   items = [it]; nvTabs.hidden = true; paint(it); generate(it);
+  nvTranslate();
 }
 document.getElementById("galClose").addEventListener("click", () => { musicOff(); stopWorld(); location.href = location.pathname; });   // 첫 화면으로 (내 젤리는 My Jelly로 이어 뗌)
 document.getElementById("nvClose").addEventListener("click", () => { const g = galMode; novel.hidden = true; novel.classList.remove("gal"); galMode = false; if (!g && !ASK.active) stopBtn.hidden = false; });
