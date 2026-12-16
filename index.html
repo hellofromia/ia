@@ -2256,8 +2256,8 @@ function drawUI(ptr, dt) {
   const tgt = grabbing !== null ? grabbing : hovered, tP = grabbing !== null ? grabP : hoverP;
   if (tgt !== null && tP && ptr.active) {
     use(tP);
-    // 상자: 위아래 여백 20, 양옆 여백 35, 모서리 15. 손가락 점 바로 위 가운데
-    const PX = 35, PY = 20, LH = 27, maxW = Math.max(120, Math.min(440, CW - 24 - 2 * PX));
+    // 상자: 위아래 여백 11, 양옆 여백 20 (153: 여백 줄임). 손가락 점 바로 위 가운데
+    const PX = 20, PY = 11, LH = 27, maxW = Math.max(120, Math.min(440, CW - 24 - 2 * PX));
     ctx.font = `500 18px ${FONT}`; const l1 = wrap(sentOf(tgt), maxW);
     let w = 0; l1.forEach(l => w = Math.max(w, ctx.measureText(l).width));
     const bw = Math.ceil(w) + 2 * PX, bh = 2 * PY + (l1.length - 1) * LH + 18;
@@ -3409,8 +3409,13 @@ const EN_LAST = ["Smith", "Johnson", "Miller", "Davis", "Wilson", "Anderson", "T
 const nickList = () => document.body.classList.contains("lang-en") ? EN_FIRST : NICK_K;   // eng: 영미권 이름만
 const randNick = () => { if (!document.body.classList.contains("lang-en")) return NICK_K[Math.random() * NICK_K.length | 0];
   const f = EN_FIRST[Math.random() * EN_FIRST.length | 0]; return Math.random() < 0.55 ? f + " " + EN_LAST[Math.random() * EN_LAST.length | 0] : f; };
-function placeAlmost() { const a = document.getElementById("almost"); if (a.hidden) return; const r = askEl.getBoundingClientRect(); a.style.top = Math.round(r.bottom + 22) + "px"; }
+function placeAlmost() { const a = document.getElementById("almost"); if (!a || a.hidden) return; const r = askEl.getBoundingClientRect(), h = a.offsetHeight || 24;
+  // 152: 질문 카드의 길이와 위치를 따라감. 아래 자리가 모자라면 카드 위로
+  let top = r.bottom + 22; if (top + h > innerHeight - 12 && r.top - 22 - h > 12) top = r.top - 22 - h;
+  a.style.top = Math.round(top) + "px"; a.style.left = Math.round(Math.max(10, r.left)) + "px"; }
 addEventListener("resize", placeAlmost);
+try { new ResizeObserver(placeAlmost).observe(askEl); } catch (e) {}
+(function almostLoop() { placeAlmost(); requestAnimationFrame(almostLoop); })();   // 카드가 늘어나거나 움직이는 동안에도 계속 따라감
 function askShow() {
   const q = QS[ASK.i], el = id => document.getElementById(id);
   const pos = QA.indexOf(ASK.i);
@@ -3862,10 +3867,10 @@ function jellyShapeRec(THREE, rec) {
     if (rim) {   // 테두리 점은 실제 윤곽 위로 살짝 옮겨서 계단 모양 없이
       const gx = -(D(ix + 1, iy) - D(ix - 1, iy)), gy = D(ix, iy + 1) - D(ix, iy - 1), gl = Math.hypot(gx, gy) || 1, mv = Math.max(0, din[i] - 0.5) * cell;
       X += gx / gl * mv; Y += gy / gl * mv;
-      fi[i] = bi[i] = push(X, Y, 0, [bcols[i * 3], bcols[i * 3 + 1], bcols[i * 3 + 2]], hasGrad ? (X + Wd / 2) / Wd : 0.001, hasGrad ? (Y + Hd / 2) / Hd : 0.999);
+      fi[i] = bi[i] = push(X, Y, 0, [bcols[i * 3], bcols[i * 3 + 1], bcols[i * 3 + 2]], (X + Wd / 2) / Wd, (Y + Hd / 2) / Hd);
     } else {
       fi[i] = push(X + LX[i], Y + LY[i], hf[i], [cols[i * 3], cols[i * 3 + 1], cols[i * 3 + 2]], (X + Wd / 2) / Wd, (Y + Hd / 2) / Hd);
-      bi[i] = push(X, Y, -hs[i], [bcols[i * 3], bcols[i * 3 + 1], bcols[i * 3 + 2]], hasGrad ? (X + Wd / 2) / Wd : 0.001, hasGrad ? (Y + Hd / 2) / Hd : 0.999);   // 뒷면: 눈코입도 얼굴도 없음
+      bi[i] = push(X, Y, -hs[i], [bcols[i * 3], bcols[i * 3 + 1], bcols[i * 3 + 2]], (X + Wd / 2) / Wd, (Y + Hd / 2) / Hd);   // 뒷면: 눈코입도 얼굴도 없음
     }
   }
   const IF = [], IB = [];
@@ -3879,8 +3884,35 @@ function jellyShapeRec(THREE, rec) {
   const NV = PS.length / 3, rimV = new Uint8Array(NV), nbR = Array.from({ length: NV }, () => new Set());
   for (let k = 0; k < n; k++) if (fi[k] >= 0 && fi[k] === bi[k]) rimV[fi[k]] = 1;
   for (let t = 0; t < IX.length; t += 3) { const v = [IX[t], IX[t + 1], IX[t + 2]]; for (let a = 0; a < 3; a++) { const p = v[a], q = v[(a + 1) % 3]; if (rimV[p] && rimV[q]) { nbR[p].add(q); nbR[q].add(p); } } }
-  for (let it = 0; it < 10; it++) { const P0 = PS.slice(); for (let v = 0; v < NV; v++) { if (!rimV[v] || nbR[v].size < 2) continue; let sx = 0, sy = 0; for (const u of nbR[v]) { sx += P0[u * 3]; sy += P0[u * 3 + 1]; } PS[v * 3] = P0[v * 3] * 0.5 + sx / nbR[v].size * 0.5; PS[v * 3 + 1] = P0[v * 3 + 1] * 0.5 + sy / nbR[v].size * 0.5; } }
+  for (let it = 0; it < 12; it++) { const P0 = PS.slice(), lam = it % 2 ? -0.53 : 0.5; for (let v = 0; v < NV; v++) { if (!rimV[v] || nbR[v].size < 2) continue; let sx = 0, sy = 0; for (const u of nbR[v]) { sx += P0[u * 3]; sy += P0[u * 3 + 1]; } PS[v * 3] = P0[v * 3] + (sx / nbR[v].size - P0[v * 3]) * lam; PS[v * 3 + 1] = P0[v * 3 + 1] + (sy / nbR[v].size - P0[v * 3 + 1]) * lam; } }
   for (let v = 0; v < NV; v++) if (rimV[v]) { UV[v * 2] = (PS[v * 3] + Wd / 2) / Wd; UV[v * 2 + 1] = (PS[v * 3 + 1] + Hd / 2) / Hd; }
+  { // ④ 금: 가장자리 근처 높이를 격자 거리(계단) 대신 매끈하게 고른 윤곽선까지의 실제 거리로 다시 잼 → 옆면에 톱니 줄(빛 반사 금)이 생기지 않음
+    const G = new Map(), key = (x, y) => (Math.floor(x / cell / 3) + 5000) * 100000 + Math.floor(y / cell / 3) + 5000, rimL = [];
+    for (let v = 0; v < NV; v++) if (rimV[v]) { const k = key(PS[v * 3], PS[v * 3 + 1]); if (!G.has(k)) G.set(k, []); G.get(k).push(v); rimL.push(v); }
+    const segD = (px, py, a, b) => { const ax = PS[a * 3], ay = PS[a * 3 + 1], bx = PS[b * 3] - ax, by = PS[b * 3 + 1] - ay, l2 = bx * bx + by * by || 1e-9, t = Math.max(0, Math.min(1, ((px - ax) * bx + (py - ay) * by) / l2)); return Math.hypot(px - ax - bx * t, py - ay - by * t); };
+    const dist = (px, py) => { let best = 1e9; const cx = Math.floor(px / cell / 3), cy = Math.floor(py / cell / 3);
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const L = G.get((cx + dx + 5000) * 100000 + cy + dy + 5000); if (!L) continue;
+        for (const a of L) { let d = Math.hypot(px - PS[a * 3], py - PS[a * 3 + 1]); for (const b of nbR[a]) if (Math.hypot(PS[a * 3] - PS[b * 3], PS[a * 3 + 1] - PS[b * 3 + 1]) < cell * 1.8) d = Math.min(d, segD(px, py, a, b)); if (d < best) best = d; } } return best / cell; };
+    const R0 = Dh - M0, prof = d => { d = Math.max(0, d); const q = Math.min(1, d / 3), smq = q * q * (3 - 2 * q); return K * Math.sqrt(Math.max(0, d * (2 * R0 - Math.min(d, R0)))) * (0.35 + 0.65 * smq); };
+    // 가장자리 띠의 격자점도 고르게 펴서 (윤곽 바로 안쪽 삼각형이 들쭉날쭉하지 않게) 높이를 잼. 윤곽(실루엣)은 그대로
+    const QX = new Float32Array(n), QY = new Float32Array(n), band = k => fi[k] >= 0 && fi[k] !== bi[k] && din[k] < 3.5 && !LX[k] && !LY[k];
+    for (let k = 0; k < n; k++) if (fi[k] >= 0) { QX[k] = PS[bi[k] * 3]; QY[k] = PS[bi[k] * 3 + 1]; }
+    for (let it = 0; it < 8; it++) { const X0 = QX.slice(), Y0 = QY.slice();
+      for (let k = 0; k < n; k++) { if (!band(k)) continue; const x = k % gw, y = (k / gw) | 0; let sx = 0, sy = 0, c = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const q = yy * gw + xx; if (fi[q] < 0) continue; sx += X0[q]; sy += Y0[q]; c++; }
+        if (c) { QX[k] = X0[k] * 0.5 + sx / c * 0.5; QY[k] = Y0[k] * 0.5 + sy / c * 0.5; } } }
+    for (let k = 0; k < n; k++) if (band(k)) for (const v of [fi[k], bi[k]]) { PS[v * 3] = QX[k]; PS[v * 3 + 1] = QY[k]; UV[v * 2] = (QX[k] + Wd / 2) / Wd; UV[v * 2 + 1] = (QY[k] + Hd / 2) / Hd; }
+    const HN = new Float32Array(n), inB = k => fi[k] >= 0 && fi[k] !== bi[k];
+    const KD = new Float32Array(n);   // 거리 기준도 격자 계단(din) 대신 매끈한 실제 거리로: 기준선이 톱니면 그 줄을 따라 또 금이 생김
+    for (let k = 0; k < n; k++) { if (!inB(k)) continue; if (din[k] > 7) { HN[k] = hs[k]; KD[k] = din[k]; continue; }
+      const X = band(k) ? QX[k] : pos.getX(k), Y = band(k) ? QY[k] : pos.getY(k), de = Math.min(dist(X, Y), din[k] + 2); KD[k] = de;
+      const t = Math.max(0, Math.min(1, (de - 3.5) / 2.5)); HN[k] = prof(de + 0.15) * (1 - t) + hs[k] * t; }
+    // 몸 한가운데 능선(양쪽 윤곽에서 같은 거리인 줄)이 격자 따라 톱니로 접혀 빛 반사 금으로 보이던 것 → 윤곽 바로 옆만 빼고 높이를 고르게
+    for (let it = 0; it < 10; it++) { const H0 = HN.slice();
+      for (let k = 0; k < n; k++) { if (!inB(k) || KD[k] < 0.9) continue; const x = k % gw, y = (k / gw) | 0; let sum = 0, c = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const q = yy * gw + xx; if (!inB(q)) continue; sum += H0[q]; c++; }
+        const w = Math.min(1, (KD[k] - 0.9) / 2) * 0.6; HN[k] = H0[k] * (1 - w) + sum / c * w; } }
+    for (let k = 0; k < n; k++) if (inB(k)) { PS[fi[k] * 3 + 2] = HN[k] + (hf[k] - hs[k]); PS[bi[k] * 3 + 2] = -HN[k]; } }
   geo.dispose();
   const body = new THREE.BufferGeometry();
   body.setAttribute("position", new THREE.Float32BufferAttribute(PS, 3)); body.setAttribute("color", new THREE.Float32BufferAttribute(CS, 3)); body.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2));
@@ -3892,7 +3924,7 @@ function jellyShapeRec(THREE, rec) {
     for (let it = 0; it < 4; it++) { const N0 = N.slice(); for (let v = 0; v < NV; v++) { if (!band[v]) continue; let x = N0[v * 3], y = N0[v * 3 + 1], z = N0[v * 3 + 2]; for (const u of nbA[v]) { x += N0[u * 3]; y += N0[u * 3 + 1]; z += N0[u * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; N[v * 3] = x / l; N[v * 3 + 1] = y / l; N[v * 3 + 2] = z / l; } }
     body.attributes.normal.needsUpdate = true; } body.addGroup(0, IF.length, 0); body.addGroup(IF.length, IB.length, 1);
   const fmat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18 + hd * 0.3, metalness: 0, clearcoat: 1 - hd * 0.5, clearcoatRoughness: 0.06 + hd * 0.2, envMapIntensity: 1.1 });
-  const bmat = fmat.clone(), grp = new THREE.Group(), front = new THREE.Mesh(body, hasGrad ? [fmat, bmat] : fmat);
+  const bmat = fmat.clone(), grp = new THREE.Group(), front = new THREE.Mesh(body, [fmat, bmat]);   // 뒷면은 늘 따로 (얼굴 그림 없음)
   if (hasFace || hasGrad) {   // 앞면: 몸 색 그라데이션 + 눈코입 자리의 얼굴 조각. 뒷면: 그라데이션만
     const mc = document.createElement("canvas"); mc.width = 512; mc.height = Math.round(512 * Hd / Wd); const g = mc.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, mc.width, mc.height);
