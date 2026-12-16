@@ -3093,12 +3093,20 @@ const NO_E = { gender: "I decided not to say what my gender is.", age: "I don't 
   recent1: "The past month went by without much happening.", recent2: "Nothing else special happened.", today: "What I did before coming here today is already blurry." };
 let NV_LANG = window.__NVL || "ko"; document.getElementById("novel").classList.toggle("en", NV_LANG === "en");   // 첫 화면에서 고른 말
 // 답 번역 (eng): 한 번 번역한 답은 이 브라우저에 기억해 둠. Claude 안에서는 Claude가, 밖(GitHub Pages)에서는 무료 번역기가 번역
+// ?debug 를 주소 끝에 붙이면 번역 과정을 화면 왼쪽 아래에 보여 줌 (아이패드처럼 콘솔을 못 볼 때)
+const TRDBG = /[?&]debug\b/.test(location.search);
+function trLog(...a) {
+  console.info("[번역]", ...a); if (!TRDBG) return;
+  let b = document.getElementById("trdbg");
+  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v143 번역 기록\n"; }
+  b.textContent += a.map(x => typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })()).join(" ").slice(0, 400) + "\n";
+}
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
 const hasKo = t => /[\uac00-\ud7a3]/.test(t);
 // 영어 소설에 들어갈 답: 번역이 있으면 번역, 아직 없으면 한글이 섞이지 않게 로마자로 (번역이 오면 다시 그림)
 const enOf = v => TR[v] || (hasKo(v) ? v.replace(/[\uac00-\ud7a3]+/g, w => romanize(w).toLowerCase()) : v);
 async function translateAll(list) {
-  const need = [...new Set(list.filter(t => t && hasKo(t) && !TR[t]))]; if (!need.length) return false;
+  const need = [...new Set(list.filter(t => t && hasKo(t) && !TR[t]))]; trLog("번역할 답", need.length + "개"); if (!need.length) return false;
   const tmo = (pr, ms) => Promise.race([pr, new Promise((_, rj) => setTimeout(() => rj(new Error("timeout")), ms))]);
   let out = null;
   try {   // 1) Claude (아티팩트 안에서만)
@@ -3112,16 +3120,17 @@ async function translateAll(list) {
     const ks = miss().map(i => need[i]);
     const got = await tmo(fetch(`${SUPABASE_URL}/rest/v1/translations?select=ko,en&ko=in.(${ks.map(k => '"' + k.replace(/"/g, '\\"') + '"').map(encodeURIComponent).join(",")})`, { headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }) }).then(r => r.ok ? r.json() : []), 6000);
     (got || []).forEach(r => { const i = need.indexOf(r.ko); if (i >= 0 && r.en && !hasKo(r.en)) out[i] = r.en; });
-  } catch (e) { console.info("[번역] 번역 모음 읽기 실패", e); }
+  } catch (e) { trLog("번역 모음 읽기 실패", String(e)); }
   if (miss().length && SUPABASE_URL) try {
-    { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(async r => r.ok ? r.json() : (console.info("[번역] translate 함수 오류", r.status, await r.text()), null)), 15000);
-      console.info("[번역] translate 함수 응답", r);
+    { const idx = miss(), r = await tmo(fetch(`${SUPABASE_URL}/functions/v1/translate`, { method: "POST", headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }), body: JSON.stringify({ texts: idx.map(i => need[i]) }) }).then(async r => r.ok ? r.json() : (trLog("translate 함수 오류", r.status, await r.text()), null)), 15000);
+      trLog("translate 함수 응답", r);
       if (r && Array.isArray(r.out) && r.out.length === idx.length) idx.forEach((i, k) => { if (r.out[k]) out[i] = String(r.out[k]); }); }
-  } catch (e) { console.info("[번역] translate 함수 호출 실패", e); }
+  } catch (e) { trLog("translate 함수 호출 실패 (CORS나 네트워크 차단이면 JWT 확인이 켜져 있을 가능성이 큼)", String(e)); }
   if (miss().length) await Promise.all(miss().map(i => tmo(fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q=" + encodeURIComponent(need[i])).then(r => r.json()), 8000)   // 2) 무료 번역기, 답마다 따로 (한꺼번에 보내면 줄이 어긋나 통째로 실패하던 문제)
     .then(j => { out[i] = j[0].map(x => x[0]).join("").trim(); }).catch(() => {})));
   if (miss().length) await Promise.all(miss().map(i => tmo(fetch("https://api.mymemory.translated.net/get?langpair=ko|en&q=" + encodeURIComponent(need[i])).then(r => r.json()), 8000)   // 3) 다른 무료 번역기
     .then(j => { out[i] = j.responseData.translatedText; }).catch(() => {})));
+  trLog("결과", need.map((t, i) => t + " → " + (out[i] || "(실패)")).join(" | "));
   if (!out.some(Boolean)) return false;
   need.forEach((t, i) => { if (out[i] && !hasKo(out[i])) TR[t] = out[i].trim(); });
   try { localStorage.setItem("aml-tr", JSON.stringify(TR)); } catch (e) {}
