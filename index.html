@@ -144,6 +144,8 @@
   #novel .row #nvGal:hover { transform: translateY(-2px) scale(1.06); }
   #novel .row button:not(#nvGal) { margin-bottom: 22px; }   /* 184: 복사~닫기는 더 위로 */
   #novel.gal .row #nvGal { display: none; }
+  #novel .row #nvDel { border-color: #c00; color: #c00; }   /* 195: 제작자 삭제 */
+  #novel:not(.gal) #nvDel { display: none; }
   @media (max-width: 700px) { #novel .row #nvGal { width: 74px; height: 74px; font-size: 10.5px; } }
   #novel.gal { z-index: 70; }
   #novel #nvClose, #novel #nvGal { }
@@ -502,6 +504,7 @@ Off</span></button>
       <button id="nvSave" type="button">txt로 저장</button>
       <button id="nvAgain" type="button" hidden>처음으로</button>
       <button id="nvClose" type="button">닫기</button>
+      <button id="nvDel" type="button" hidden>삭제</button>
       <button id="nvGal" type="button" aria-label="Enter IA">Enter
 IA</button>
     </div>
@@ -513,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v169";
+const APP_VER = "v170";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -2237,10 +2240,10 @@ try { const l = localStorage.getItem("aml-lang"); if (l === "en" || l === "ko") 
 // 버튼 글자는 첫 화면의 kor / eng를 따름 (색 원 버튼 Yes, About my Life, Music 은 그대로)
 const BTN_KO_EN = { "내 젤리": "My Jelly", "IA": "IA", "돌아가기": "Back", "닫기": "Close", "이전": "Back", "← 이전": "← Back", "다음": "Next", "놓아주기": "Let go",
   "잘 모르겠어요": "Not sure", "혼자 살아요": "I live alone", "말하고 싶지 않아요": "I'd rather not say", "복사": "Copy", "복사됨": "Copied", "선택됨. 직접 복사해 주세요": "Selected. Copy it yourself",
-  "txt로 저장": "Save as txt", "처음으로": "Start over", "모아 보기": "All Jellies" };
+  "txt로 저장": "Save as txt", "처음으로": "Start over", "모아 보기": "All Jellies", "삭제": "Delete" };
 const BTN_T = ko => document.body.classList.contains("lang-en") ? (BTN_KO_EN[ko] || ko) : ko;
 const BTN_IDS = { introMine: "내 젤리", introGal: "IA", aboutClose: "닫기", askBack: "이전", askNext: "다음", askStart: "놓아주기", galClose: "닫기",
-  nvCopy: "복사", nvSave: "txt로 저장", nvAgain: "처음으로", nvClose: "닫기", backBtn: "이전" };
+  nvCopy: "복사", nvSave: "txt로 저장", nvAgain: "처음으로", nvClose: "닫기", nvDel: "삭제", backBtn: "이전" };
 function applyBtnLang() {
   for (const id in BTN_IDS) { const b = document.getElementById(id); if (b) b.textContent = BTN_T(BTN_IDS[id]); }
   const no = document.getElementById("askNo"); if (no && no.textContent) { const ko = Object.keys(BTN_KO_EN).find(k => k === no.textContent || BTN_KO_EN[k] === no.textContent); if (ko) no.textContent = BTN_T(ko); }
@@ -2983,7 +2986,7 @@ async function aiNovel(it) {
 const NOVEL_CACHE = new Map();
 const fnv = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 // 같은 사람(답) · 같은 뗀 모양 · 같은 언어면 같은 소설
-const novelSig = it => [NV_LANG, NOVEL_MODE, fnv(JSON.stringify(it.mem.kept.map(m => [m.k, m.a]).sort())), it.mem.gone.map(m => m.k).sort().join(",")].join("|");
+const novelSig = it => [NV_LANG === "en" ? "en2" : NV_LANG, NOVEL_MODE, fnv(JSON.stringify(it.mem.kept.map(m => [m.k, m.a]).sort())), it.mem.gone.map(m => m.k).sort().join(",")].join("|");
 try { const o = JSON.parse(localStorage.getItem("aml-nov") || "{}"); for (const k in o) NOVEL_CACHE.set(k, o[k]); } catch (e) {}
 const novelPending = new Map();
 function aiNovelCached(it) {
@@ -3103,7 +3106,7 @@ document.getElementById("nvKind").addEventListener("click", e => {   // eng / ko
   const redraw = () => {
     const art = document.getElementById("nvArt"), r = art.scrollTop / Math.max(1, art.scrollHeight - art.clientHeight);
     if (galMode && nvRec) openRecordNovel(nvRec);
-    else { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) { novelJob++; const it = snapshot(P); fallbackFill(it); it.state = "done"; items = [it]; paint(it); } }
+    else { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) { novelJob++; const it = snapshot(P); items = [it]; paint(it); generate(it); } }   // 196: 말을 바꾸면 그 말로 AI가 다시 씀
     requestAnimationFrame(() => { art.scrollTop = r * (art.scrollHeight - art.clientHeight); updBar(); });
   };
   redraw();
@@ -4718,7 +4721,27 @@ function startWorld(THREE, list) {
 }
 function stopWorld() { if (G3.cleanup) { G3.cleanup(); G3.cleanup = null; } }
 let nvRec = null;
+// 195: 제작자만 젤리 지우기. 주소에 ?admin 을 붙여 모아 보기를 열면 소설 창에 '삭제'가 보임. 비밀번호는 Supabase 'admin-delete' 함수의 ADMIN_PASS와 맞춰 봄 (페이지에는 비밀번호가 없음)
+const ADMIN = new URLSearchParams(location.search).has("admin");
+const ADMIN_FN = "admin-delete";
+async function adminDelete(rec) {
+  if (!rec || !rec.id) return;
+  const en = document.body.classList.contains("lang-en");
+  if (!confirm(en ? `Delete "${rec.eng || rec.name || "this jelly"}" for good? This can't be undone.` : `'${rec.name || rec.eng || "이 젤리"}' 젤리를 지울까요? 되돌릴 수 없어요.`)) return;
+  let pass = ""; try { pass = sessionStorage.getItem("aml-admin") || ""; } catch (e) {}
+  if (!pass) pass = prompt(en ? "Admin password" : "제작자 비밀번호") || ""; if (!pass) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${ADMIN_FN}`, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ pass, id: rec.id }) });
+    if (r.status === 401) { try { sessionStorage.removeItem("aml-admin"); } catch (e) {} alert(en ? "Wrong password." : "비밀번호가 맞지 않아요."); return; }
+    if (!r.ok) { alert((en ? "Couldn't delete: " : "지우지 못했어요: ") + r.status + " " + (await r.text().catch(() => ""))); return; }
+    try { sessionStorage.setItem("aml-admin", pass); } catch (e) {}
+    try { localStorage.setItem("aml-jellies", JSON.stringify(Store.local().filter(x => x && x.id !== rec.id))); } catch (e) {}   // 이 기기에 남은 사본도 지움 (다시 올라가지 않게)
+    location.href = location.pathname + "?view=gallery&admin";
+  } catch (e) { alert((en ? "Couldn't delete: " : "지우지 못했어요: ") + e); }
+}
+document.getElementById("nvDel").addEventListener("click", () => adminDelete(nvRec));
 function openRecordNovel(rec) {
+  document.getElementById("nvDel").hidden = !ADMIN;
   nvRec = rec; if (rec.novels) for (const k in rec.novels) if (!NOVEL_CACHE.has(k)) NOVEL_CACHE.set(k, rec.novels[k]);
   const C = buildCustom(rec.answers || {}, rec.layout), al = rec.alive || [];
   const it = storyItem(C, i => !!al[i], !!rec.rained, rec.torn);
@@ -4730,7 +4753,7 @@ document.getElementById("galClose").addEventListener("click", () => { musicOff()
 { let d0 = null;   // 167: 소설창 바깥을 톡 누르면 닫힘 (끌어서 돌리는 건 닫지 않음)
   document.addEventListener("pointerdown", e => { d0 = novel.hidden || e.target.closest("#novel .panel, button, a, input, #nvKind, #nvSize") ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
   document.addEventListener("pointerup", e => { if (!d0 || novel.hidden) return; const ok = Math.hypot(e.clientX - d0.x, e.clientY - d0.y) < 8 && performance.now() - d0.t < 500; d0 = null; if (ok) document.getElementById("nvClose").click(); }, true); }
-document.getElementById("nvClose").addEventListener("click", () => { const g = galMode; novel.hidden = true; novel.classList.remove("gal"); galMode = false; if (!g && !ASK.active) stopBtn.hidden = false; });
+document.getElementById("nvClose").addEventListener("click", () => { const g = galMode; novel.hidden = true; document.getElementById("nvDel").hidden = true; novel.classList.remove("gal"); galMode = false; if (!g && !ASK.active) stopBtn.hidden = false; });
 
 document.getElementById("nvGal").addEventListener("click", async () => { clearTimeout(saveT); if (ASK.rec) { const r = recordOf(); if (r) { ASK.rec = r; try { await Store.update(r, ASK.token); } catch (e) {} } } openGallery(); });   // 지금 모양을 먼저 저장하고 열기
 

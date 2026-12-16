@@ -54,6 +54,26 @@ const STYLE = `✢ 작은 사과 모양 공을 던지자 플루는 그것을 물
 ✢ 지하실에서 원통 사이를 내달리던 라미가 외치던 한 문장처럼, 플루가 느리게라도 입에 공을 물고 내게 돌아왔던 것처럼. 이 외로움은 내 몫으로 주어진 것일 테다.
 ✢ 괴로웠던 날들도 오로지 괴로움으로 기억하고 있지는 않은 것 같다. 젊어서 그랬는지 원래 성격인지 선선히 씻겨가버렸다. 땀띠 나던 여름의 더위를 잊었듯이, 아이롱으로 데운 천을 감각 없는 무릎에 대고 버티던 겨울을 잊었듯이, 이르게 위력을 잃은 태풍의 이름을 잊었듯이.`;
 
+// 196: 영어로 쓸 때 따로 주는 규칙과 문체 예시 (위 한국어 예시를 영어 호흡으로 옮긴 것)
+const STYLE_EN = `✢ I threw the little apple-shaped ball and Ploo brought it back in her mouth. However many times I threw it, however far it rolled, she never gave up on it. Somehow..... I felt it wasn't me playing with Ploo. Ploo was playing with me.
+✢ Like the one sentence Rami kept shouting as she ran between the barrels in the basement. Like Ploo coming back to me, slowly, with the ball in her mouth. This loneliness is probably the part that was handed to me.
+✢ I don't think I remember the hard days only as hard. Maybe because I was young, maybe because that's how I am, they washed off easily. The way I forgot the summer heat that gave me a rash, the winter I pressed an iron-warmed cloth to my numb knees, the name of a typhoon that lost its strength too early.`;
+const EN_RULES = `
+[English: follow these when writing in English. They override the Korean examples where they differ]
+- Write everything in English: title, narration, dialogue. Turn the Korean answers into natural English (food, places and names may stay as they are if they have no English word, e.g. tteokbokki).
+- Voice: first person, past tense, plain short sentences, small concrete actions. Quiet and a little dry, with an odd small humor. Follow the rhythm of the English style examples below, not their content.
+- Dialogue: at least three lines in double quotes, each its own sentence, short and a bit off, like real people talk.
+- For the missing parts, show only the narrator's reaction (nods, smiles along, misses the moment to answer). Never write that something was unfamiliar, strange, forgotten, or not understood.
+- Do not use: jelly, memory, memories, forget, forgot, forgotten, unfamiliar, hole, gap, emptiness, "suddenly", "somehow" more than once, "perhaps", em dashes, lists of three, naming feelings (lonely, nostalgic, sad), a lesson or realization at the end, poetic metaphors on every object.
+- Title: a concrete object or place that actually appears in the story, in English.
+- Include at least one made-up proper noun (a shop or a neighbor's name).
+- Length: about 220 to 320 words, 4 to 7 paragraphs.
+[English style examples]
+${STYLE_EN}
+[English format example] (content is not to be copied)
+{"title": "Dryer No. 7", "paras": [[{"t": "After eleven at night, nobody worked the counter at the White Socks laundromat.", "k": []}, {"t": "That was always when I got there, after my shift.", "k": ["days"]}], [{"t": "\"Hey, it's you, right? It's been forever.\"", "k": []}, {"t": "He called me something, but it got lost in the noise of the dryers.", "k": []}, {"t": "I just nodded.", "k": []}, {"t": "\"You don't know me? The building by the playground.\"", "k": []}, {"t": "\"Oh. Right.\"", "k": []}]]}
+`;
+
 function prompt(b: { id: string; lang: string; name: string; kept: M[]; gone: M[]; mode: string }) {
   const en = b.lang === "en", h = hash(b.id + b.gone.map((g) => g.k).join(","));
   const ans = (m: M) => m.a === null ? "(잘 모르겠다고 답함)" : m.a;
@@ -90,9 +110,10 @@ ${gaps.length ? gaps.map((g) => `  · ${g.q.replace(/[?.\s]+$/, "")}: ${GAP[g.k]
 ${STYLE}
 
 [분량과 출력]
-- ${en ? "Write in natural English, about 180 to 280 words" : "700~1,000자"}, 4~7문단 (짧게. 빨리 읽히게)
+- ${en ? "영어로 220~320단어" : "700~1,000자"}, 4~7문단 (짧게. 빨리 읽히게)
 - 형식과 대사 쓰는 법의 예 (내용은 따라 하지 않는다):
 {"title": "건조기 7번", "paras": [[{"t": "빨래방 '하얀양말'은 밤 열한 시가 넘으면 주인이 없었다.", "k": []}, {"t": "아르바이트를 마치고 오면 늘 이 시간이었다.", "k": ["days"]}], [{"t": "\"어, 너 맞지? 진짜 오랜만이다.\"", "k": []}, {"t": "남자가 나를 뭐라고 불렀는데, 건조기 소리에 섞여 귀에 걸리지 않았다.", "k": []}, {"t": "나는 고개만 끄덕였다.", "k": []}, {"t": "\"나 기억 안 나? 놀이터 옆 동.\"", "k": []}, {"t": "\"아, 네.\"", "k": []}]]}
+${en ? EN_RULES : ""}
 - JSON만 출력한다. 다른 말은 쓰지 않는다:
 {"title": "제목", "paras": [[{"t": "문장", "k": ["이 문장에 쓴 기억 키"]}]]}
 - 문장마다 그 문장에 쓴 남은 기억의 키를 k에 넣는다 (위 목록의 키만, 이름을 쓰면 "name"). 기억을 쓰지 않은 문장과 빈자리를 건드리는 문장은 "k": [] 로 둔다.`;
@@ -104,7 +125,7 @@ Deno.serve(async (req) => {
     const b = await req.json();
     const clip = (a: unknown): M[] => (Array.isArray(a) ? a : []).slice(0, 40).map((m: M) => ({ k: String(m.k).slice(0, 20), q: String(m.q || "").slice(0, 80), a: m.a === null ? null : String(m.a).slice(0, 200) }));
     const body = { id: String(b.id || "local").slice(0, 60), lang: b.lang === "en" ? "en" : "ko", name: String(b.name || "").slice(0, 40), kept: clip(b.kept), gone: clip(b.gone).map((m) => ({ k: m.k, q: m.q })), mode: b.mode === "kept" ? "kept" : "gap" };
-    const sig = [body.id, body.lang, body.mode, body.kept.map((m) => m.k).sort().join(","), body.gone.map((m) => m.k).join(",")].join("|");
+    const sig = [body.id, body.lang === "en" ? "en2" : body.lang, body.mode, body.kept.map((m) => m.k).sort().join(","), body.gone.map((m) => m.k).join(",")].join("|");
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     if (body.id !== "local") { const { data } = await sb.from("novels").select("title,paras").eq("sig", sig).maybeSingle(); if (data) return json({ ...data, cached: true }); }
     // 무료: Gemini (GEMINI_API_KEY, Google AI Studio 무료 등급) / 유료: Claude (ANTHROPIC_API_KEY). 둘 다 있으면 Gemini 먼저
@@ -134,7 +155,8 @@ Deno.serve(async (req) => {
     const paras = out.paras.map((p: unknown) => (Array.isArray(p) ? p : [p]).map((u: { t?: string; k?: string[] } | string) => typeof u === "string" ? { t: u, k: [] } : { t: String(u.t || ""), k: Array.isArray(u.k) ? u.k.map(String) : [] }).filter((u: { t: string }) => u.t));
     // 모른다는 걸 말로 풀어 버린 문장은 뺌 (빈자리는 반응으로만 보여 줘야 해서)
     const BAN = /생소|낯설|낯선 (말|문장)|의미를 (찾|알)|이해할 수|이해하지 못|알아들을 수|알아듣지 못|무슨 말인지|기억(이|나지)|잊어버|망각/;
-    const kept2 = paras.map((p: { t: string }[]) => p.filter((u) => !BAN.test(u.t))).filter((p: unknown[]) => p.length);
+    const BAN_EN = /unfamiliar|didn'?t understand|couldn'?t understand|did not understand|could not understand|no idea what|\bforg[eo]t|\bforgotten|\bmemor(y|ies)\b|\bjelly/i;
+    const kept2 = paras.map((p: { t: string }[]) => p.filter((u) => !BAN.test(u.t) && !(body.lang === "en" && BAN_EN.test(u.t)))).filter((p: unknown[]) => p.length);
     const res = { title: String(out.title || ""), paras: kept2.length ? kept2 : paras };
     if (body.id !== "local") try { await sb.from("novels").upsert({ sig, title: res.title, paras: res.paras }, { onConflict: "sig" }); } catch (_) { /* 저장이 안 돼도 소설은 돌려줌 */ }
     return json(res);
