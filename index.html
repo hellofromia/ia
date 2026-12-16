@@ -194,8 +194,12 @@
   #handHint .hb { width: 20px; height: 20px; box-sizing: border-box; border: 1.1px solid #000; display: inline-flex; align-items: center; justify-content: center; }
   #handHint .hb svg { width: 11px; height: 13px; }
   body:has(#intro) #handHint, body:has(#gallery:not([hidden])) #handHint { display: none !important; }
+  body:has(#novel:not([hidden])) #handHint { display: none !important; }   /* 194: 소설 창이 열리면 손 안내는 숨김 */
+  @media (max-width: 700px) { body:has(#novel:not([hidden])) #backBtn { display: none !important; } }   /* 폰: 소설 창 아래 버튼 줄과 겹쳐서 숨김 (닫기와 같은 일) */
+  .nvWriting { opacity: .55; animation: nvW 1.6s ease-in-out infinite; }
+  @keyframes nvW { 50% { opacity: .2; } }
   @media (max-width: 700px) { #readyGuide { left: 21px; top: calc(66px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 42px); } #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgB { font-size: 15px; }
-    #handHint { bottom: calc(5vh + 54px + env(safe-area-inset-bottom, 0px)); gap: 16px; } }
+    #handHint { bottom: calc(5vh + 118px + env(safe-area-inset-bottom, 0px)); gap: 16px; } }   /* 193: 폰에선 아래 버튼 줄(이전 · About my Life)보다 위로 올려 겹치지 않게 */
   #ask.fin #askMain { display: none; }
   #ask.fin #askFin { display: block; }
   #askFin h2 { font: 400 30px/1.1 "OCRA", "OCR A Std", monospace; margin: 18px 0 10px; }
@@ -509,7 +513,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v168";
+const APP_VER = "v169";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -2943,6 +2947,7 @@ function paint(it) {
     nvBody.appendChild(el);
   }
   flush();
+  if (it.aiBusy && !it.paras.length) { const w = document.createElement("p"); w.className = "nvWriting"; w.textContent = NV_LANG === "en" ? "Writing your story…" : "이야기를 쓰고 있어요…"; nvBody.appendChild(w); }   // 194: 쓰는 중이라는 글
   layoutBoxes();
   nvNote.textContent = it.note;
   novelText = [it.title, "", ...it.paras.flatMap(p => p.gap ? ["", ""] : [p.units.map(u => typeof u === "string" ? u : u.t).join(" "), ""])].join("\n"); novelFile = it.id;
@@ -3013,7 +3018,7 @@ async function generate(it) {
   }
   if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN) {
     const sg = novelSig(it), pre = NOVEL_CACHE.get(sg);
-    it.aiBusy = true; it.paras = []; it.note = ""; if (curItem === it) paint(it);   // 쓰는 중이라는 글 없이 비워 둠
+    it.aiBusy = true; it.paras = []; it.note = ""; if (curItem === it) paint(it);   // 쓰는 중: '이야기를 쓰고 있어요…'
     try {
       const r = pre || await aiNovelCached(it); if (job !== novelJob) return;
       it.ai = r; it.title = r.title || it.name; it.aiBusy = false; it.llm = true;
