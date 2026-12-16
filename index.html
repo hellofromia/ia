@@ -2798,15 +2798,18 @@ const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) =>
 const keptSet = it => new Set((it.mem ? it.mem.kept : []).map(m => m.k));
 async function aiNovel(it) {
   const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000);   // 10초 안에 안 오면 틀 소설로
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000), t0 = performance.now();
+  trLog("AI 소설 요청", { id: rid, lang: NV_LANG, kept: it.mem.kept.length, gone: it.mem.gone.length });   // 10초 안에 안 오면 틀 소설로
   try { const r = await fetch(`${SUPABASE_URL}/functions/v1/novel`, { method: "POST", signal: ctl.signal, headers: Store.h({ Authorization: "Bearer " + SUPABASE_ANON_KEY }),
       body: JSON.stringify({ id: rid, lang: NV_LANG, mode: NOVEL_MODE, name: it.mem.kept.some(m => m.k === "name") ? it.name : "", kept: it.mem.kept, gone: it.mem.gone.map(m => ({ k: m.k, q: m.q })) }) });   // 뗀 기억은 종류만
-    if (!r.ok) throw new Error("novel " + r.status); const j = await r.json(); if (!j || !Array.isArray(j.paras) || !j.paras.length) throw new Error("empty"); return j;
+    if (!r.ok) { const tx = await r.text().catch(() => ""); trLog("AI 소설 함수 오류", r.status, tx); throw new Error("novel " + r.status); }
+    const j = await r.json(); trLog("AI 소설 받음", (performance.now() - t0 | 0) + "ms", j.cached ? "(저장된 것)" : "", j.title || ""); if (!j || !Array.isArray(j.paras) || !j.paras.length) throw new Error("empty"); return j;
   } finally { clearTimeout(tm); }
 }
 async function generate(it) {
   if (it.state !== "idle") return;
   it.state = "busy"; const job = novelJob;
+  if (!(AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN)) trLog("AI 소설 건너뜀", { mem: !!it.mem, left: it.left.length, url: !!SUPABASE_URL, down: Date.now() <= AI_DOWN });
   if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN) {
     it.aiBusy = true; it.paras = [{ units: [{ t: NV_LANG === "en" ? "Writing…" : "쓰는 중…", hi: false }] }]; it.note = ""; if (curItem === it) paint(it);
     try {
@@ -2816,7 +2819,7 @@ async function generate(it) {
       if (!galMode) { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) keep = keptSet(snapshot(P)); }
       it.paras = aiParas(r, keep); it.note = ""; it.state = "done"; if (curItem === it) paint(it); return;
     } catch (e) {
-      console.warn("AI 소설 실패, 틀 소설로", e); AI_DOWN = Date.now() + 60000; it.aiBusy = false; if (job !== novelJob) return;
+      console.warn("AI 소설 실패, 틀 소설로", e); trLog("AI 소설 실패 → 틀 소설", String(e && e.name === "AbortError" ? "10초 넘음" : e)); AI_DOWN = Date.now() + 60000; it.aiBusy = false; if (job !== novelJob) return;
       fallbackFill(it); if (curItem === it) paint(it); nvTranslate(); return;
     }
   }
@@ -3210,7 +3213,7 @@ const TRDBG = /[?&]debug\b/.test(location.search);
 function trLog(...a) {
   console.info("[번역]", ...a); if (!TRDBG) return;
   let b = document.getElementById("trdbg");
-  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v144 번역 기록\n"; }
+  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v156 기록 (번역 · AI 소설)\n"; }
   b.textContent += a.map(x => typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })()).join(" ").slice(0, 400) + "\n";
 }
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
