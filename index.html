@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v170";
+const APP_VER = "v171";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -3424,7 +3424,7 @@ const TRDBG = /[?&]debug\b/.test(location.search);
 function trLog(...a) {
   console.info("[번역]", ...a); if (!TRDBG) return;
   let b = document.getElementById("trdbg");
-  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = "v159 기록 (번역 · AI 소설)\n"; }
+  if (!b) { b = document.createElement("pre"); b.id = "trdbg"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:60vw;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap;border:1px solid #000"; document.body.appendChild(b); b.textContent = (typeof APP_VER !== "undefined" ? APP_VER : "") + " 기록 (번역 · AI 소설) · " + (MOBILE ? "모바일" : "컴퓨터") + "\n"; }
   b.textContent += a.map(x => typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })()).join(" ").slice(0, 400) + "\n";
 }
 const TR = (() => { try { return JSON.parse(localStorage.getItem("aml-tr") || "{}"); } catch (e) { return {}; } })();
