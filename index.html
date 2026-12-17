@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v173";
+const APP_VER = "v174";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -3013,13 +3013,7 @@ async function generate(it) {
   if (it.state !== "idle") return;
   it.state = "busy"; const job = novelJob;
   if (!(AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN)) trLog("AI 소설 건너뜀", { mem: !!it.mem, left: it.left.length, url: !!SUPABASE_URL, down: Date.now() <= AI_DOWN });
-  if (galMode && it.mem) {   // 178: 모아 보기에서는 그 자리에서 쓰지 않음. 주인이 써 둔 소설이 있으면 그것, 없으면 틀 소설
-    const pre = NOVEL_CACHE.get(novelSig(it));
-    if (pre) { it.ai = pre; it.title = pre.title || it.name; it.llm = true; it.paras = aiParas(pre, keptSet(it)); it.note = ""; it.state = "done"; }
-    else fallbackFill(it);
-    if (curItem === it) paint(it); if (!pre) nvTranslate(); return;
-  }
-  if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && Date.now() > AI_DOWN) {
+  if (AI_NOVEL && it.mem && it.left.length && SUPABASE_URL && (galMode || Date.now() > AI_DOWN)) {   // 174: 모아 보기에서도, 저장된 소설이 없으면 그 자리에서 씀 (서버가 같은 젤리는 한 번만 씀)
     const sg = novelSig(it), pre = NOVEL_CACHE.get(sg);
     it.aiBusy = true; it.paras = []; it.note = ""; if (curItem === it) paint(it);   // 쓰는 중: '이야기를 쓰고 있어요…'
     try {
@@ -3029,7 +3023,7 @@ async function generate(it) {
       if (!galMode) { const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (P) keep = keptSet(snapshot(P)); }
       it.paras = aiParas(r, keep); it.note = ""; it.state = "done"; if (curItem === it) paint(it); return;
     } catch (e) {
-      console.warn("AI 소설 실패, 틀 소설로", e); trLog("AI 소설 실패 → 틀 소설", String(e && e.name === "AbortError" ? "10초 넘음" : e)); AI_DOWN = Date.now() + 60000; it.aiBusy = false; if (job !== novelJob) return;
+      console.warn("AI 소설 실패, 틀 소설로", e); trLog("AI 소설 실패 → 틀 소설", String(e && e.name === "AbortError" ? "10초 넘음" : e)); if (!galMode) AI_DOWN = Date.now() + 60000; it.aiBusy = false; if (job !== novelJob) return;
       fallbackFill(it); if (curItem === it) paint(it); nvTranslate(); return;
     }
   }
