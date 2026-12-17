@@ -201,7 +201,7 @@
   .nvWriting { opacity: .55; animation: nvW 1.6s ease-in-out infinite; }
   @keyframes nvW { 50% { opacity: .2; } }
   @media (max-width: 700px) { #readyGuide { left: 21px; top: calc(66px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 42px); } #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgB { font-size: 15px; }
-    #handHint { bottom: calc(5vh + 118px + env(safe-area-inset-bottom, 0px)); gap: 16px; } }   /* 193: 폰에선 아래 버튼 줄(이전 · About my Life)보다 위로 올려 겹치지 않게 */
+    #handHint { bottom: calc(5vh + 118px + env(safe-area-inset-bottom, 0px)); gap: 12px; } #handHint .hh { font-size: 10.5px; gap: 6px; } body:not(.lang-en) #handHint .hh { font-size: calc(10.5px * var(--ko-k) * 1.1); } #handHint .hb { width: 16px; height: 16px; } #handHint .hb svg { width: 9px; height: 11px; } }   /* 196: 폰에선 안내 줄을 작게 (영어도 한 줄에 들어오게) */   /* 193: 폰에선 아래 버튼 줄(이전 · About my Life)보다 위로 올려 겹치지 않게 */
   #ask.fin #askMain { display: none; }
   #ask.fin #askFin { display: block; }
   #askFin h2 { font: 400 30px/1.1 "OCRA", "OCR A Std", monospace; margin: 18px 0 10px; }
@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v172";
+const APP_VER = "v173";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -3742,18 +3742,58 @@ try { new ResizeObserver(placeAlmost).observe(askEl); } catch (e) {}
   const rg = document.getElementById("readyGuide"), hh = document.getElementById("handHint"); if (hh && !hh.hidden && ASK.active) hh.hidden = true;
   if (rg && !rg.hidden && !rg.classList.contains("out") && (tornOnce || ASK.active || !novel.hidden || performance.now() - (rg._t || 0) > 12000)) { rg.classList.add("out"); setTimeout(() => { if (rg.classList.contains("out")) rg.hidden = true; }, 900); }   // 161: 온보딩에서는 '돌아가기'
   requestAnimationFrame(almostLoop); })();   // 카드가 늘어나거나 움직이는 동안에도 계속 따라감
+const QEN = {   // 197: eng 설정이면 질문 카드도 영어로 (답은 어느 말로 적어도 됨)
+  name: { q: "Your nickname", ph: "Any nickname is fine.", ex: [] },
+  age: { q: "How old are you?", ex: ["21", "34", "47"] },
+  home: { q: "Where were you born and raised?", ex: ["Edge of the city", "A seaside town"] },
+  homeSense: { q: "What sound or smell comes to you first when you think of that place?", ex: ["Kids playing noisily", "Soil after rain"] },
+  family: { q: "Who was at home when you were little?", ex: ["Mom and grandma", "Parents and a younger sibling"] },
+  child: { q: "Describe one vivid scene from your childhood.", ex: ["Playing outside, drenched in summer sweat", "Going to the valley every summer"] },
+  childBook: { q: "What did you never get tired of watching or reading as a kid?", ex: ["Romance novels", "Animated movies"] },
+  childFriend: { q: "Is there a childhood friend you have lost touch with?", ex: ["My best friend Minseo", "That kid from math academy"] },
+  leave: { q: "When did you first leave home for somewhere far?", ex: ["Moving out on my own", "Traveling the world"] },
+  precious: { q: "Who matters most to you now?", ex: ["Me", "My sibling", "An old friend"] },
+  pastHouse: { q: "Did you ever live with someone and then start living apart? With whom?", ex: ["A college classmate", "My first roommate"] },
+  good: { q: "What do you think you are good at?", ex: ["Drawing", "Finding my way"] },
+  bad: { q: "And what are you not good at?", ex: ["Sports", "Saying no"] },
+  word: { q: "What do people call you?", ex: ["A laid-back person", "A quirky kid"] },
+  motto: { q: "One sentence that shaped your values.", ex: ["Let's just try it", "Even rock bottom rocks"] },
+  fear: { q: "What are you afraid of?", ex: ["Deep water", "High places"] },
+  dream: { q: "Something you want to do someday?", ex: ["Live by the sea", "Write a book"] },
+  future: { q: "Where do you want to be ten years from now?", ex: ["Seoul", "A small studio"] },
+  season: { q: "Your favorite season?", ex: ["Spring", "Summer", "Autumn", "Winter"] },
+  food: { q: "Your favorite food?", ex: ["Tteokbokki", "Hot chocolate"] },
+  like: { q: "What do you like these days?", ex: ["Games", "Night walks", "Reading"] },
+  live: { q: "Where do you live now?", ex: ["A studio near school", "Home"] },
+  companion: { q: "Does anyone or any animal live with you now?", ex: ["Parents", "A cat"], no: "I live alone" },
+  days: { q: "What fills most of your days lately?", ex: ["Assignments and part-time work", "Work"] },
+  friend: { q: "Who do you see often these days?", ex: ["My older brother", "Classmates", "Coworkers"] },
+  keep: { q: "One sentence that shaped your values.", ex: ["It is okay to go slowly", "Be kind to others"] },
+  annoy: { q: "Someone or something that bugs you lately?", ex: ["A neighbor's sighing", "The early alarm"] },
+  place: { q: "Where do you go often these days?", ex: ["The neighborhood library", "The cafe near school"] },
+  recent1: { q: "One funny thing that happened recently.", ex: ["Stayed up two nights in a row", "Overspent again"] },
+  recent2: { q: "Anything else?", ex: ["Bought new clothes", "Tripped in front of people"] },
+  today: { q: "Lastly, what did you do before coming here today?", ex: ["Had lunch", "Missed the bus"] },
+  gender: { q: "What is your gender?", ex: ["Woman", "Man"], no: "I'd rather not say" },
+  self: { q: "If you described yourself in one sentence: I am a ___ person.", ex: ["sensitive", "always busy"] },
+  habit: { q: "Is there a habit you want to quit but can't?", ex: ["Biting my nails", "Scrolling my phone until dawn"] },
+  heard: { q: "What is something someone said to you that still stays with you?", ex: ["You're so nice", "Why are you so slow"] },
+  nickname: { q: "What was your nickname as a kid?", ex: ["Shorty", "Foodie"] },
+  role: { q: "Is there a role you always end up taking, wherever you go?", ex: ["The mood maker", "The youngest"] },
+};
+const isEN = () => document.body.classList.contains("lang-en");
 function askShow() {
-  const q = QS[ASK.i], el = id => document.getElementById(id);
+  const q = QS[ASK.i], el = id => document.getElementById(id), EN = isEN(), T = EN ? QEN[q.k] : null, exs = T ? T.ex : q.ex;
   const pos = QA.indexOf(ASK.i);
   el("askNum").textContent = String(pos + 1).padStart(2, "0") + " / " + QA.length;
   el("almost").hidden = pos < 11; placeAlmost();   // 12번째 질문부터 Almost Done... (질문 카드 바로 아래)
   el("askBar").style.width = (pos / QA.length * 100) + "%";
-  el("askQ").textContent = q.q; el("askSub").textContent = q.sub || ""; el("askSub").hidden = !q.sub;
-  const inp = el("askIn"); inp.value = typeof ASK.ans[q.k] === "string" ? ASK.ans[q.k] : ""; inp.placeholder = q.ph || (q.ex[0] ? "예: " + q.ex[0] : "");
+  el("askQ").textContent = T ? T.q : q.q; el("askSub").textContent = q.sub || ""; el("askSub").hidden = !q.sub;
+  const inp = el("askIn"); inp.value = typeof ASK.ans[q.k] === "string" ? ASK.ans[q.k] : ""; inp.placeholder = T ? (T.ph || (exs[0] ? "e.g. " + exs[0] : "")) : (q.ph || (q.ex[0] ? "예: " + q.ex[0] : ""));
   inp.inputMode = q.num ? "numeric" : "text";
   const ex = el("askEx"); ex.textContent = "";
-  q.ex.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { inp.value = t; inp.focus(); }; ex.appendChild(b); });
-  if (q.dice) { const b = document.createElement("button"); b.type = "button"; b.className = "dice"; b.setAttribute("aria-label", "주사위 굴리기"); b.title = "주사위 굴리기"; b.innerHTML = "<svg viewBox=\"0 0 40 40\" width=\"42\" height=\"42\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"30\" height=\"30\" rx=\"8\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.6\"/><g class=\"pips\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.4\"></g></svg>"; diePips(b, 5); b._f = 5;   // 게임처럼 굴려서 닉네임 고르기
+  exs.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { inp.value = t; inp.focus(); }; ex.appendChild(b); });
+  if (q.dice) { const b = document.createElement("button"); b.type = "button"; b.className = "dice"; b.setAttribute("aria-label", EN ? "Roll the dice" : "주사위 굴리기"); b.title = EN ? "Roll the dice" : "주사위 굴리기"; b.innerHTML = "<svg viewBox=\"0 0 40 40\" width=\"42\" height=\"42\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"30\" height=\"30\" rx=\"8\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.6\"/><g class=\"pips\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.4\"></g></svg>"; diePips(b, 5); b._f = 5;   // 게임처럼 굴려서 닉네임 고르기
     b.onclick = () => {   // 가볍게 휘릭: 네 번 바뀌며 조금씩 돌다가 비스듬히 멈춤 (6은 없음)
       if (b.disabled) return; b.disabled = true; let n = 0, stop = false; const at = ASK.i, dir = Math.random() < 0.5 ? -1 : 1;
       inp.addEventListener("input", () => { stop = true; }, { once: true });   // 직접 치거나 다음 질문으로 가면 멈춤
@@ -3766,13 +3806,13 @@ function askShow() {
         if (!last) setTimeout(step, 55 + n * 15); else { b.classList.remove("clk"); void b.offsetWidth; b.classList.add("clk"); b.disabled = false; inp.focus(); }
       }; step(); };
     ex.appendChild(b); }
-  el("askNo").hidden = !q.mem; el("askNo").textContent = BTN_T(q.noLabel || "잘 모르겠어요");
+  el("askNo").hidden = !q.mem; el("askNo").textContent = EN ? ((T && T.no) || "I'm not sure") : BTN_T(q.noLabel || "잘 모르겠어요");
   el("askBack").hidden = ASK.i === 0; el("askMsg").textContent = "";
   setTimeout(() => inp.focus({ preventScroll: true }), 30);
 }
 function askAnswer(v) {
   const q = QS[ASK.i];
-  if (v !== null) { v = clean(v); if (!v) { document.getElementById("askMsg").textContent = q.mem ? "짧게라도 적거나 ‘" + (q.noLabel || "잘 모르겠어요") + "’를 눌러 주세요." : "이름은 꼭 적어 주세요."; return; } }
+  if (v !== null) { v = clean(v); if (!v) { document.getElementById("askMsg").textContent = isEN() ? (q.mem ? "Write something short, or press \u2018" + ((QEN[q.k] || {}).no || "I'm not sure") + "\u2019." : "Please enter a nickname.") : (q.mem ? "짧게라도 적거나 ‘" + (q.noLabel || "잘 모르겠어요") + "’를 눌러 주세요." : "이름은 꼭 적어 주세요."); return; } }
   const first = !(q.k in ASK.ans);
   ASK.ans[q.k] = v;
   const C = setCustomChar();
