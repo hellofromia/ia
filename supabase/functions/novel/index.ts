@@ -66,7 +66,7 @@ const EN_RULES = `
 - For the missing parts, show only the narrator's reaction (nods, smiles along, misses the moment to answer). Never write that something was unfamiliar, strange, forgotten, or not understood.
 - Do not use: jelly, memory, memories, forget, forgot, forgotten, unfamiliar, hole, gap, emptiness, "suddenly", "somehow" more than once, "perhaps", em dashes, lists of three, naming feelings (lonely, nostalgic, sad), a lesson or realization at the end, poetic metaphors on every object.
 - Title: a concrete object or place that actually appears in the story, in English.
-- Include at least one made-up proper noun (a shop or a neighbor's name).
+- Never give a shop or place a made-up name. Say "the bakery", not "Sunshine Bakery". A person's name is fine if needed.
 - Length: about 220 to 320 words, 4 to 7 paragraphs.
 [English style examples]
 ${STYLE_EN}
@@ -74,6 +74,9 @@ ${STYLE_EN}
 {"title": "Dryer No. 7", "paras": [[{"t": "After eleven at night, nobody worked the counter at the White Socks laundromat.", "k": []}, {"t": "That was always when I got there, after my shift.", "k": ["days"]}], [{"t": "\"Hey, it's you, right? It's been forever.\"", "k": []}, {"t": "He called me something, but it got lost in the noise of the dryers.", "k": []}, {"t": "I just nodded.", "k": []}, {"t": "\"You don't know me? The building by the playground.\"", "k": []}, {"t": "\"Oh. Right.\"", "k": []}]]}
 `;
 
+// 가게 이름은 종류만 남김: ‘햇살 베이커리’ → 베이커리
+const SHOP = /[‘'“"]([가-힣A-Za-z0-9]{1,6}\s)?([가-힣A-Za-z0-9]{1,6}\s)?(베이커리|제과점|빵집|카페|커피숍|식당|분식집?|문구점|슈퍼마켓|슈퍼|마트|편의점|서점|약국|세탁소|미용실|국밥집|치킨집|떡집|꽃집|반찬가게|가게)[’'”"]/g;
+const noShop = (t: string) => t.replace(SHOP, "$3");
 function prompt(b: { id: string; lang: string; name: string; kept: M[]; gone: M[]; mode: string }) {
   const en = b.lang === "en", h = hash(b.id + b.gone.map((g) => g.k).join(","));
   const ans = (m: M) => m.a === null ? "(잘 모르겠다고 답함)" : m.a;
@@ -98,7 +101,7 @@ ${gaps.length ? gaps.map((g) => `  · ${g.q.replace(/[?.\s]+$/, "")}: ${GAP[g.k]
 5. 큰따옴표로 된 대사를 세 줄 이상 꼭 넣는다. 대사는 문단 안의 한 문장으로 따로 둔다. 사람이 실제로 하는 말처럼 짧고 어긋나게.
 7. 빈자리 장면은 두 번까지만 쓰고, 각각 한두 문장으로 짧게 지나간다. "낯설다", "이해할 수 없었다", "알아듣지 못했다"처럼 모른다는 것을 설명하는 말 대신, 인물의 반응(고개만 끄덕인다, 웃기만 한다, 대답할 때를 놓친다)으로 보여 준다.
 8. 제목은 이야기 속에 실제로 나오는 사물이나 장소로 짓는다. 구멍, 빈자리, 기억, 망각 같은 말은 제목과 본문에 쓰지 않는다.
-6. 지어낸 고유명사(가게 이름, 동네 사람 이름)를 하나 이상 넣는다.
+6. 가게나 장소에 지어낸 이름(상호)을 붙이지 않는다. ‘햇살 베이커리’가 아니라 그냥 ‘베이커리’, ‘별빛 카페’가 아니라 그냥 ‘카페’라고 쓴다. 사람 이름은 필요하면 써도 된다.
 
 [피할 것]
 - 젤리, 몸이 출렁이거나 굳는 식의 표현, 기억이 사라졌다는 직접 설명
@@ -152,7 +155,7 @@ Deno.serve(async (req) => {
     const m = t.match(/\{[\s\S]*\}/); if (!m) return json({ error: "parse" }, 502);
     const out = JSON.parse(m[0]);
     if (!out || !Array.isArray(out.paras)) return json({ error: "shape" }, 502);
-    const paras = out.paras.map((p: unknown) => (Array.isArray(p) ? p : [p]).map((u: { t?: string; k?: string[] } | string) => typeof u === "string" ? { t: u, k: [] } : { t: String(u.t || ""), k: Array.isArray(u.k) ? u.k.map(String) : [] }).filter((u: { t: string }) => u.t));
+    const paras = out.paras.map((p: unknown) => (Array.isArray(p) ? p : [p]).map((u: { t?: string; k?: string[] } | string) => typeof u === "string" ? { t: noShop(u), k: [] } : { t: noShop(String(u.t || "")), k: Array.isArray(u.k) ? u.k.map(String) : [] }).filter((u: { t: string }) => u.t));
     // 모른다는 걸 말로 풀어 버린 문장은 뺌 (빈자리는 반응으로만 보여 줘야 해서)
     const BAN = /생소|낯설|낯선 (말|문장)|의미를 (찾|알)|이해할 수|이해하지 못|알아들을 수|알아듣지 못|무슨 말인지|기억(이|나지)|잊어버|망각/;
     const BAN_EN = /unfamiliar|didn'?t understand|couldn'?t understand|did not understand|could not understand|no idea what|\bforg[eo]t|\bforgotten|\bmemor(y|ies)\b|\bjelly/i;
