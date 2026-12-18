@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v178";
+const APP_VER = "v179";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -2972,7 +2972,11 @@ const NOVEL_FN = "rapid-worker";   // Supabase에 만든 소설 함수 이름
 const NOVEL_MODE = "gap";   // "gap": 떼어 낸 기억의 빈자리를 둠 (뗀 답은 보내지도 쓰지도 않음) / "kept": 남은 기억만으로 씀
 const SHOP_RE = /[‘'“"]([가-힣A-Za-z0-9]{1,6}\s)?([가-힣A-Za-z0-9]{1,6}\s)?(베이커리|제과점|빵집|카페|커피숍|식당|분식집?|문구점|슈퍼마켓|슈퍼|마트|편의점|서점|약국|세탁소|미용실|국밥집|치킨집|떡집|꽃집|반찬가게|가게)[’'”"]/g;   // 175: 가게 이름은 종류만 (‘햇살 베이커리’ → 베이커리)
 const SHOP_RE2 = /([가-힣]*(?:점|집|가게|카페|관|센터|마트|식당|빵집|방))(\s*)['‘“"][가-힣A-Za-z0-9 ]{1,8}['’”"]/g;   // 176: 편의점 '햇살마루' → 편의점 (가게 종류 바로 뒤에 따옴표 이름이 오면 이름만 뺌)
-const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) => ({ t: String(u.t).replace(SHOP_RE, "$3").replace(SHOP_RE2, "$1"), hi: true, key: "a" + pi + "_" + ui, ks: u.k || [] })).filter(u => u.ks.every(k => keep.has(k))) })).filter(p => p.units.length);
+const PLACE_END = /(점|집|가게|카페|식당|관|방|마트|센터|베이커리|빵집|슈퍼|공원|역|학교|병원|시장)$/;
+// 179: 따옴표 이름 뒤에 장소 조사가 오면 가게 이름으로 보고 뺌 (‘루루 샐러드’에 → 샐러드 가게에)
+const SHOP_RE3 = /['‘“"]([가-힣A-Za-z0-9]{1,6})(?:\s([가-힣A-Za-z0-9]{1,6}))?['’”"](?=\s?(에서|에(?!게)|으로|로|앞|옆|안|까지|건너편))/g;
+const noShop3 = t => t.replace(SHOP_RE3, (m, a, b) => b ? (PLACE_END.test(b) ? b : b + " 가게") : (PLACE_END.test(a) ? a : "가게"));
+const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) => ({ t: String(u.t).replace(SHOP_RE, "$3").replace(SHOP_RE2, "$1").replace(SHOP_RE3, (m, a, b) => b ? (PLACE_END.test(b) ? b : b + " 가게") : (PLACE_END.test(a) ? a : "가게")), hi: true, key: "a" + pi + "_" + ui, ks: u.k || [] })).filter(u => u.ks.every(k => keep.has(k))) })).filter(p => p.units.length);
 const keptSet = it => new Set((it.mem ? it.mem.kept : []).map(m => m.k));
 async function aiNovel(it) {
   const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
