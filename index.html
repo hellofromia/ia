@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v177";
+const APP_VER = "v178";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -2976,7 +2976,7 @@ const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) =>
 const keptSet = it => new Set((it.mem ? it.mem.kept : []).map(m => m.k));
 async function aiNovel(it) {
   const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000), t0 = performance.now();
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000), t0 = performance.now();
   trLog("AI 소설 요청", { id: rid, lang: NV_LANG, kept: it.mem.kept.length, gone: it.mem.gone.length });   // 10초 안에 안 오면 틀 소설로
   const payload = JSON.stringify({ id: rid, lang: NV_LANG, mode: NOVEL_MODE, name: it.mem.kept.some(m => m.k === "name") ? it.name : "", kept: it.mem.kept, gone: it.mem.gone.map(m => ({ k: m.k, q: m.q })) });   // 뗀 기억은 종류만
   // 먼저 사전 확인(preflight) 없이 가는 단순 요청으로, 안 되면 키를 붙인 요청으로 (사파리의 'Load failed' 대비)
