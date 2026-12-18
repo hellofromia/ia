@@ -68,7 +68,7 @@ const EN_RULES = `
 - Title: a concrete object or place that actually appears in the story, in English.
 - Never give a shop or place a made-up name. Say "the bakery", not "Sunshine Bakery". A person's name is fine if needed.
 - Work in four to five of the kept details, and let each missing part pass once, clearly, in a line or two.
-- Length: about 260 to 360 words, 4 to 7 paragraphs.
+- Length: about 280 to 420 words (a bit longer is fine since more details are used, but never over 420), 4 to 7 paragraphs.
 [English style examples]
 ${STYLE_EN}
 [English format example] (content is not to be copied)
@@ -115,7 +115,7 @@ ${gaps.length ? gaps.map((g) => `  · ${g.q.replace(/[?.\s]+$/, "")}: ${GAP[g.k]
 ${STYLE}
 
 [분량과 출력]
-- ${en ? "영어로 220~320단어" : "700~1,000자"}, 4~7문단 (짧게. 빨리 읽히게)
+- ${en ? "영어로 280~420단어" : "900~1,300자 (기억이 늘어난 만큼 길어져도 되지만 1,300자를 넘기지 않는다)"}, 4~7문단 (짧게. 빨리 읽히게)
 - 형식과 대사 쓰는 법의 예 (내용은 따라 하지 않는다):
 {"title": "건조기 7번", "paras": [[{"t": "빨래방은 밤 열한 시가 넘으면 주인이 없었다.", "k": []}, {"t": "아르바이트를 마치고 오면 늘 이 시간이었다.", "k": ["days"]}], [{"t": "\"어, 너 맞지? 진짜 오랜만이다.\"", "k": []}, {"t": "남자가 나를 뭐라고 불렀는데, 건조기 소리에 섞여 귀에 걸리지 않았다.", "k": []}, {"t": "나는 고개만 끄덕였다.", "k": []}, {"t": "\"나 기억 안 나? 놀이터 옆 동.\"", "k": []}, {"t": "\"아, 네.\"", "k": []}]]}
 ${en ? EN_RULES : ""}
@@ -141,7 +141,7 @@ Deno.serve(async (req) => {
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${gk}`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt(body) }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 2500, temperature: 1 } }),
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt(body) }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4500, temperature: 1 } }),
       });
       if (r.ok) { const j = await r.json(); t = (j.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join(""); }
       else { console.log("Gemini 오류", r.status, await r.text()); if (!ck) return json({ error: "gemini", status: r.status }, 502); }
@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
     if (!t && ck) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", headers: { "x-api-key": ck, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: Deno.env.get("CLAUDE_NOVEL_MODEL") || "claude-haiku-5-5", max_tokens: 2000, messages: [{ role: "user", content: prompt(body) }] }),
+        body: JSON.stringify({ model: Deno.env.get("CLAUDE_NOVEL_MODEL") || "claude-haiku-5-5", max_tokens: 3200, messages: [{ role: "user", content: prompt(body) }] }),
       });
       if (!r.ok) { const e = await r.text(); console.log("Claude 오류", r.status, e); return json({ error: "claude", status: r.status }, 502); }
       const j = await r.json(); t = (j.content || []).map((c: { text?: string }) => c.text || "").join("");

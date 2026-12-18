@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v176";
+const APP_VER = "v177";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -750,7 +750,11 @@ const PALS = [
   { c0: [190, 240, 226], c1: [140, 222, 200], c2: [72, 178, 168] },     // 민주: 민트
   { c0: [255, 232, 176], c1: [255, 208, 128], c2: [255, 160, 72] },     // 테라: 호박색
   { c0: [196, 224, 255], c1: [148, 196, 255], c2: [80, 140, 255] },     // 엘리오: 하늘색
+  { c0: [202, 187, 255], c1: [183, 161, 255], c2: [157, 127, 255] },    // 5번 칸은 내 젤리 자리 (내 젤리가 고른 색으로 덮어씀). 쓰지 않음
+  { c0: [255, 190, 187], c1: [255, 166, 161], c2: [255, 133, 127] },    // 6: 빨강 (보라와 같은 채도·명도)
+  { c0: [255, 206, 187], c1: [255, 188, 161], c2: [255, 163, 127] },    // 7: 주황 (보라와 같은 채도·명도)
 ];
+const PAL_POOL = [0, 1, 1, 2, 3, 4, 6, 7];   // 내 젤리 색 뽑기: 분홍은 조금 더 자주, 빨강·주황 추가
 // 몸을 감싸는 젤리 모양: 두께(tk)와 윤곽의 울퉁불퉁한 정도(amp)가 사람마다 다름
 const SHAPES = [{ tk: 1.0, amp: [0.12, 0.08, 0.05] }, { tk: 1.3, amp: [0.38, 0.26, 0.12] }, { tk: 0.85, amp: [0.3, 0.32, 0.2] }, { tk: 1.15, amp: [0.26, 0.36, 0.16] }, { tk: 0.95, amp: [0.2, 0.4, 0.22] }];
 
@@ -2972,7 +2976,7 @@ const aiParas = (ai, keep) => ai.paras.map((p, pi) => ({ units: p.map((u, ui) =>
 const keptSet = it => new Set((it.mem ? it.mem.kept : []).map(m => m.k));
 async function aiNovel(it) {
   const rid = (galMode && nvRec ? nvRec.id : ASK.rec && ASK.rec.id) || "local";
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000), t0 = performance.now();
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000), t0 = performance.now();
   trLog("AI 소설 요청", { id: rid, lang: NV_LANG, kept: it.mem.kept.length, gone: it.mem.gone.length });   // 10초 안에 안 오면 틀 소설로
   const payload = JSON.stringify({ id: rid, lang: NV_LANG, mode: NOVEL_MODE, name: it.mem.kept.some(m => m.k === "name") ? it.name : "", kept: it.mem.kept, gone: it.mem.gone.map(m => ({ k: m.k, q: m.q })) });   // 뗀 기억은 종류만
   // 먼저 사전 확인(preflight) 없이 가는 단순 요청으로, 안 되면 키를 붙인 요청으로 (사파리의 'Load failed' 대비)
@@ -3711,7 +3715,7 @@ function setCustomChar() {
   return C;
 }
 function askStart() {
-  ASK.active = true; ASK.done = false; ASK.i = 0; ASK.ans = {}; QA = pickQA(); ASK.layout = makeLayout(QA); ASK.pal = Math.random() * 5 | 0; ASK.lowKind = pickLowKind(); ASK.solid = Math.random() < 0.5; ASK.gsize = +([2.2, 3.4, 4.6, 6][Math.random() * 4 | 0] * (0.9 + Math.random() * 0.2)).toFixed(3); ASK.rec = null; ASK.token = uid();
+  ASK.active = true; ASK.done = false; ASK.i = 0; ASK.ans = {}; QA = pickQA(); ASK.layout = makeLayout(QA); ASK.pal = PAL_POOL[Math.random() * PAL_POOL.length | 0]; ASK.lowKind = pickLowKind(); ASK.solid = Math.random() < 0.5; ASK.gsize = +([2.2, 3.4, 4.6, 6][Math.random() * 4 | 0] * (0.9 + Math.random() * 0.2)).toFixed(3); ASK.rec = null; ASK.token = uid();
   setCustomChar(); FORCE_CI = CUSTOM_CI;
   persons.forEach((P, k) => { persons[k] = swapPerson(P, CUSTOM_CI); hideUnanswered(persons[k]); });
   stopped = true; grabbing = null; grabP = null; hovered = null; hoverP = null; tornOnce = false;
@@ -4797,7 +4801,7 @@ document.getElementById("nvGal").addEventListener("click", async () => { clearTi
 if (GAL_ONLY) { stopBtn.hidden = true; openGallery(); }
 else if (RESUME && mineRec()) {   // My Jelly: 저장된 답으로 질문 없이, 기억을 모두 되찾은 젤리로 다시 떼기 (새 기록으로 저장, 예전 젤리도 남음)
   const { m, r } = mineRec();
-  askStart(); ASK.layout = r.layout; QA = qaOf(r.layout); ASK.pal = (r.pal | 0) % 5; setCustomChar();
+  askStart(); ASK.layout = r.layout; QA = qaOf(r.layout); ASK.pal = [0, 1, 2, 3, 4, 6, 7].includes(r.pal | 0) ? (r.pal | 0) : (r.pal | 0) % 5; setCustomChar();
   for (const q of QA.map(i => QS[i])) askAnswer(q.k in r.answers && r.answers[q.k] !== null ? r.answers[q.k] : (q.k === "name" ? (r.name || "젤리") : null));
   ASK.rec = { face: r.face || null }; ASK.resume = false; askBegin();   // 새 기록으로 시작 (예전 젤리는 모아 보기에 그대로 남음)
 }
