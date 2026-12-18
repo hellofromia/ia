@@ -516,7 +516,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v179";
+const APP_VER = "v180";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
@@ -2238,7 +2238,7 @@ function intro() {
   });
 }
 // eng / kor: 첫 화면에서 바로 누를 수 있게 (아래 코드는 Yes를 누른 뒤에야 실행되므로 여기서 먼저 받음)
-document.getElementById("nvKind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; window.__NVL = b.dataset.l; document.body.classList.toggle("lang-en", b.dataset.l === "en");
+document.getElementById("nvKind").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setTimeout(() => { try { memWarmAll(); } catch (e) {} }, 50); window.__NVL = b.dataset.l; document.body.classList.toggle("lang-en", b.dataset.l === "en");
   document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x === b)); try { localStorage.setItem("aml-lang", b.dataset.l); } catch (err) {} });
 try { const l = localStorage.getItem("aml-lang"); if (l === "en" || l === "ko") { window.__NVL = l; document.body.classList.toggle("lang-en", l === "en"); document.querySelectorAll("#nvKind button").forEach(x => x.classList.toggle("on", x.dataset.l === l)); } } catch (err) {}
 // 버튼 글자는 첫 화면의 kor / eng를 따름 (색 원 버튼 Yes, About my Life, Music 은 그대로)
@@ -2484,7 +2484,7 @@ function drawUI(ptr, dt) {
     use(tP);
     // 상자: 위아래 여백 15, 양옆 여백 20. 손가락 점 바로 위 가운데
     const PX = 20, PY = 15, LH = 27, maxW = Math.max(120, Math.min(440, CW - 24 - 2 * PX));
-    ctx.font = `500 18px ${FONT}`; const l1 = wrap(sentOf(tgt), maxW);
+    ctx.font = `500 18px ${FONT}`; const l1 = wrap(memEN(sentOf(tgt)), maxW);   // 180
     let w = 0; l1.forEach(l => w = Math.max(w, ctx.measureText(l).width));
     const bw = Math.ceil(w) + 2 * PX, bh = 2 * PY + (l1.length - 1) * LH + 18;
     const s = toScreen(ptr.x, ptr.y);
@@ -3466,6 +3466,23 @@ async function translateAll(list) {
   try { localStorage.setItem("aml-tr", JSON.stringify(TR)); } catch (e) {}
   return true;
 }
+// 180: eng 설정이면 젤리 위에 뜨는 기억 문장도 영어로 (번역이 오기 전 잠깐만 한글)
+const MEM_Q = new Set(); let memQT = 0;
+function memWarm(list) {
+  list.forEach(t => { if (t && hasKo(t) && !TR[t]) MEM_Q.add(t); });
+  if (!MEM_Q.size) return; clearTimeout(memQT);
+  memQT = setTimeout(() => { const l = [...MEM_Q]; MEM_Q.clear(); translateAll(l); }, 250);
+}
+function memEN(t) {
+  if (!document.body.classList.contains("lang-en") || !t || !hasKo(t)) return t;
+  if (TR[t]) return TR[t];
+  memWarm([t]); return t;
+}
+function memWarmAll() {   // 젤리가 만들어지거나 eng로 바꾸면 모든 기억 문장을 미리 번역
+  if (!document.body.classList.contains("lang-en")) return;
+  const P = persons.find(p => p.ci === CUSTOM_CI) || persons[0]; if (!P) return;
+  const keepP = curP; try { use(P); const l = []; for (let i = 0; i <= NP; i++) l.push(sentOf(i)); memWarm(l); } catch (e) {} finally { if (keepP) use(keepP); }
+}
 const QID = {}; QS.forEach((q, i) => { if (i) QID[q.k] = i; });   // 이름 말고는 질문 순서가 기억 번호
 const ASK_ORDER = ["name", "age", "gender", "home", "homeSense", "family", "child", "nickname", "childBook", "childFriend", "leave", "live", "companion", "days", "place", "friend", "precious", "like", "food", "good", "bad", "word", "self", "role", "heard", "habit", "fear", "motto", "dream", "recent1", "recent2", "today", "pastHouse", "future", "season", "keep", "annoy"].map(k => QS.findIndex(q => q.k === k));   // 묻는 순서 (문장 모음 순서)
 const RND_N = 3;   // 랜덤 질문 중 몇 개를 물을지
@@ -3835,6 +3852,7 @@ function askFinish() {
   askBegin(); const g = document.getElementById("readyGuide"); g.classList.remove("out"); g.hidden = false; g._t = performance.now();
 }
 function askBegin() {
+  setTimeout(() => { try { memWarmAll(); } catch (e) {} }, 800);
   document.getElementById("handHint").hidden = false;   // 기억을 떼는 동안 손 안내
   document.getElementById("almost").hidden = true;   // 다 굳은 젤리로 기억 떼기 시작 + 모아 보기에 저장
   ASK.active = false; askEl.hidden = true; stopped = false; stopBtn.hidden = false; setTimeout(() => schedulePrefetch(0), 0);
