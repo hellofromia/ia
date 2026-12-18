@@ -201,7 +201,7 @@
   .nvWriting { opacity: .55; animation: nvW 1.6s ease-in-out infinite; }
   @keyframes nvW { 50% { opacity: .2; } }
   @media (max-width: 700px) { #readyGuide { left: 21px; top: calc(66px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 42px); } #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgT { font-size: 22px; } body:not(.lang-en) #readyGuide .rgB { font-size: 15px; }
-    #handHint { bottom: calc(5vh + 118px + env(safe-area-inset-bottom, 0px)); gap: 12px; } #handHint .hh { font-size: 10.5px; gap: 6px; } body:not(.lang-en) #handHint .hh { font-size: calc(10.5px * var(--ko-k) * 1.1); } #handHint .hb { width: 16px; height: 16px; } #handHint .hb svg { width: 9px; height: 11px; } }   /* 196: 폰에선 안내 줄을 작게 (영어도 한 줄에 들어오게) */   /* 193: 폰에선 아래 버튼 줄(이전 · About my Life)보다 위로 올려 겹치지 않게 */
+    #handHint { bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); height: var(--bb-h, 26px); align-items: center; gap: 9px; } #handHint .hh { font-size: 8px; gap: 4px; letter-spacing: 0; } body:not(.lang-en) #handHint .hh { font-size: calc(8px * var(--ko-k) * 1.1); } #handHint .hb { width: 13px; height: 13px; } #handHint .hb svg { width: 7px; height: 9px; }   /* 181: 이전 버튼과 같은 줄, 가로 가운데, 더 작게 */ }   /* 196: 폰에선 안내 줄을 작게 (영어도 한 줄에 들어오게) */   /* 193: 폰에선 아래 버튼 줄(이전 · About my Life)보다 위로 올려 겹치지 않게 */
   #ask.fin #askMain { display: none; }
   #ask.fin #askFin { display: block; }
   #askFin h2 { font: 400 30px/1.1 "OCRA", "OCR A Std", monospace; margin: 18px 0 10px; }
@@ -389,11 +389,13 @@
     #introCard { --ib-h: 32px; --ib-f: 12px; --ib-b: calc(4vh + env(safe-area-inset-bottom, 0px)); }
     #introCard #ready { bottom: calc(var(--ib-b) + 46px); height: 36px; width: 82px; font-size: 14px; }   /* 폰: Yes는 아래 줄 바로 위 */
     #introMine, #introAbout, #introGal { font-size: 12px; padding: 8px 13px; }
-    #ask { left: 10px; right: 10px; width: auto; top: calc(56px + env(safe-area-inset-top, 0px)); max-height: 46vh; padding: 16px 18px 14px; }
-    #askQ { font-size: 18px; margin: 12px 0 2px; }
-    #askForm { margin-top: 10px; }
-    #askIn { font-size: 16px; }
-    #askRow { margin-top: 12px; }
+    #ask { left: 10px; right: 10px; width: auto; top: calc(14px + env(safe-area-inset-top, 0px)); max-height: 50vh; padding: 11px 16px 10px; }   /* 181: 폰은 카드를 위로, 안쪽 위아래 여백을 줄임 */
+    #askQ { font-size: 18px; margin: 7px 0 0; line-height: 1.35; }
+    #askForm { margin-top: 4px; }
+    #askIn { font-size: 16px; padding: 4px 2px; }
+    #askEx { margin-top: 8px; gap: 5px; }
+    #askRow { margin-top: 8px; }
+    #askMsg { min-height: 0; margin: 4px 0 0; } #askMsg:empty { display: none; }   /* 181: 경고가 없을 때는 빈 줄을 두지 않음 */
     #askFin h2 { font-size: 24px; margin-top: 8px; }
     #novel { align-items: flex-end; padding: 0 10px; }
     #novel .panel { width: 100%; min-width: 0; max-width: none; height: auto; max-height: calc(66vh + 30px); margin-bottom: -30px; }
@@ -516,7 +518,7 @@ const DEMO = location.hash.startsWith("#demo"), DBG = location.hash === "#demode
 const SKIP_ASK = false;   // true인 판: 예시 답으로 온보딩을 건너뜀 (시범용, 이 브라우저에만 저장)
 const GAL_ONLY = new URLSearchParams(location.search).get("view") === "gallery";   // 모아 보기만 열기
 // 새 버전이 올라왔는데 브라우저가 예전 페이지를 기억하고 있으면, 한 번만 새로 받아 다시 엶 (GitHub Pages에서만)
-const APP_VER = "v180";
+const APP_VER = "v181";
 const INTRO_V = matchMedia("(max-width: 700px) and (orientation: portrait)").matches && !matchMedia("(hover: hover) and (pointer: fine)").matches;   // 188: 세로 폰이면 첫 화면 젤리를 세로로
 if (INTRO_V) { document.body.classList.add("intro-v"); const iv0 = +(new URLSearchParams(location.search).get("iv") || 21); if (iv0 >= 11) document.body.classList.add("iv-big"); if (iv0 === 20) document.body.classList.add("iv-old"); if (iv0 === 21) document.body.classList.add("iv-full"); }
 if (/github\.io$/.test(location.hostname)) (async () => { try {
