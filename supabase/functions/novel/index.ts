@@ -67,16 +67,18 @@ const EN_RULES = `
 - Do not use: jelly, memory, memories, forget, forgot, forgotten, unfamiliar, hole, gap, emptiness, "suddenly", "somehow" more than once, "perhaps", em dashes, lists of three, naming feelings (lonely, nostalgic, sad), a lesson or realization at the end, poetic metaphors on every object.
 - Title: a concrete object or place that actually appears in the story, in English.
 - Never give a shop or place a made-up name. Say "the bakery", not "Sunshine Bakery". A person's name is fine if needed.
-- Length: about 220 to 320 words, 4 to 7 paragraphs.
+- Work in four to five of the kept details, and let each missing part pass once, clearly, in a line or two.
+- Length: about 260 to 360 words, 4 to 7 paragraphs.
 [English style examples]
 ${STYLE_EN}
 [English format example] (content is not to be copied)
-{"title": "Dryer No. 7", "paras": [[{"t": "After eleven at night, nobody worked the counter at the White Socks laundromat.", "k": []}, {"t": "That was always when I got there, after my shift.", "k": ["days"]}], [{"t": "\"Hey, it's you, right? It's been forever.\"", "k": []}, {"t": "He called me something, but it got lost in the noise of the dryers.", "k": []}, {"t": "I just nodded.", "k": []}, {"t": "\"You don't know me? The building by the playground.\"", "k": []}, {"t": "\"Oh. Right.\"", "k": []}]]}
+{"title": "Dryer No. 7", "paras": [[{"t": "After eleven at night, nobody worked the counter at the laundromat.", "k": []}, {"t": "That was always when I got there, after my shift.", "k": ["days"]}], [{"t": "\"Hey, it's you, right? It's been forever.\"", "k": []}, {"t": "He called me something, but it got lost in the noise of the dryers.", "k": []}, {"t": "I just nodded.", "k": []}, {"t": "\"You don't know me? The building by the playground.\"", "k": []}, {"t": "\"Oh. Right.\"", "k": []}]]}
 `;
 
 // 가게 이름은 종류만 남김: ‘햇살 베이커리’ → 베이커리
 const SHOP = /[‘'“"]([가-힣A-Za-z0-9]{1,6}\s)?([가-힣A-Za-z0-9]{1,6}\s)?(베이커리|제과점|빵집|카페|커피숍|식당|분식집?|문구점|슈퍼마켓|슈퍼|마트|편의점|서점|약국|세탁소|미용실|국밥집|치킨집|떡집|꽃집|반찬가게|가게)[’'”"]/g;
-const noShop = (t: string) => t.replace(SHOP, "$3");
+const SHOP2 = /([가-힣]*(?:점|집|가게|카페|관|센터|마트|식당|빵집|방))(\s*)['‘“"][가-힣A-Za-z0-9 ]{1,8}['’”"]/g;   // 분식집 ‘짱구네’ → 분식집
+const noShop = (t: string) => t.replace(SHOP, "$3").replace(SHOP2, "$1");
 function prompt(b: { id: string; lang: string; name: string; kept: M[]; gone: M[]; mode: string }) {
   const en = b.lang === "en", h = hash(b.id + b.gone.map((g) => g.k).join(","));
   const ans = (m: M) => m.a === null ? "(잘 모르겠다고 답함)" : m.a;
@@ -89,19 +91,19 @@ function prompt(b: { id: string; lang: string; name: string; kept: M[]; gone: M[
 - 남아 있는 기억 (키: 질문 → 답):
 ${b.kept.filter((m) => m.k !== "name").map((m) => `  ${m.k}: ${m.q} → ${ans(m)}`).join("\n") || "  (없음)"}
 ${gapOn ? `- 떼어 낸 기억의 종류 (답은 주지 않는다. 짐작해서 지어내지도 않는다): ${b.gone.map((m) => m.q).join(" / ") || "없음"}
-- 빈자리 실마리 (이 중 이야기에 맞는 것을 1~3개 골라 쓴다. 떼어 낸 순서는 신경 쓰지 않는다):
+- 빈자리 실마리 (이 중 이야기에 맞는 것을 2~4개 골라 하나당 한 번씩 쓴다. 떼어 낸 순서는 신경 쓰지 않는다):
 ${gaps.length ? gaps.map((g) => `  · ${g.q.replace(/[?.\s]+$/, "")}: ${GAP[g.k]}`).join("\n") : "  없음. 남은 기억으로만 쓴다."}` : "- 떼어 낸 기억은 다루지 않는다. 남은 기억만으로 쓴다."}
 - 이번 소설의 조건: 장르 ${GENRE[h % GENRE.length]}, 시간 ${TIME[(h >>> 3) % TIME.length]}, 시점 1인칭, 시작 장소 ${PLACE[(h >>> 6) % PLACE.length]}
 
 [쓰는 법]
-1. 이야기의 몸은 남아 있는 기억이다. 그중 2~3개를 사건의 씨앗으로 삼아 하루를 또렷하게 그린다. 나머지는 필요할 때만 쓴다.
+1. 이야기의 몸은 남아 있는 기억이다. 그중 4~5개를 사건의 씨앗으로 삼아 하루 안에 자연스럽게 엮는다. 나머지는 필요할 때만 쓴다.
 2. ${gapOn ? "빈자리는 그 하루 사이사이에 다른 사람의 말로 짧게 스치게 한다. 빈자리끼리 억지로 이어 붙이지 않는다. 그 말이 무엇을 가리키는지는 끝까지 밝히지 않고, 인물은 알아듣지 못한 채 지나간다. 떼어 낸 기억의 내용을 짐작하게 하는 단어도 쓰지 않는다. 사라졌다는 설명도 하지 않는다." : "떼어 낸 기억이나 잊음에 대한 이야기는 하지 않는다. 지금 남아 있는 것들로 된 하루를 쓴다."}
 3. 시작 장소에서 시작해 시간 순서대로 이어지는 한 흐름으로 쓴다. 장면을 건너뛰더라도 앞 장면과 이어지게 하고, 처음과 끝이 서로 맞물리게 한다. 문장은 과거형으로 통일한다. 하루 안의 한 사건만 쓴다. 인물이 무언가를 원하고, 어긋나고, 마지막에 작은 행동 하나를 한다. 결말은 장면이나 행동으로 끝내고 의미를 정리하지 않는다.
 4. 답을 그대로 붙여 넣지 않는다. "떡볶이를 좋아한다" 대신 떡볶이를 먹는 장면을 쓴다.
 5. 큰따옴표로 된 대사를 세 줄 이상 꼭 넣는다. 대사는 문단 안의 한 문장으로 따로 둔다. 사람이 실제로 하는 말처럼 짧고 어긋나게.
-7. 빈자리 장면은 두 번까지만 쓰고, 각각 한두 문장으로 짧게 지나간다. "낯설다", "이해할 수 없었다", "알아듣지 못했다"처럼 모른다는 것을 설명하는 말 대신, 인물의 반응(고개만 끄덕인다, 웃기만 한다, 대답할 때를 놓친다)으로 보여 준다.
+7. 빈자리 장면은 골라 쓴 것마다 딱 한 번씩, 한두 문장으로 또렷하게 스치게 한다. 같은 빈자리를 되풀이하지 않는다. "낯설다", "이해할 수 없었다", "알아듣지 못했다"처럼 모른다는 것을 설명하는 말 대신, 인물의 반응(고개만 끄덕인다, 웃기만 한다, 대답할 때를 놓친다)으로 보여 준다.
 8. 제목은 이야기 속에 실제로 나오는 사물이나 장소로 짓는다. 구멍, 빈자리, 기억, 망각 같은 말은 제목과 본문에 쓰지 않는다.
-6. 가게나 장소에 지어낸 이름(상호)을 붙이지 않는다. ‘햇살 베이커리’가 아니라 그냥 ‘베이커리’, ‘별빛 카페’가 아니라 그냥 ‘카페’라고 쓴다. 사람 이름은 필요하면 써도 된다.
+6. 가게나 장소에 지어낸 이름(상호)을 붙이지 않고, 이름을 따옴표로 묶지도 않는다. ‘짱구네’ 같은 이름이 아니라 그냥 ‘동네 분식집’, ‘햇살 베이커리’가 아니라 그냥 ‘베이커리’라고 쓴다. 사람 이름은 필요하면 써도 된다.
 
 [피할 것]
 - 젤리, 몸이 출렁이거나 굳는 식의 표현, 기억이 사라졌다는 직접 설명
@@ -115,7 +117,7 @@ ${STYLE}
 [분량과 출력]
 - ${en ? "영어로 220~320단어" : "700~1,000자"}, 4~7문단 (짧게. 빨리 읽히게)
 - 형식과 대사 쓰는 법의 예 (내용은 따라 하지 않는다):
-{"title": "건조기 7번", "paras": [[{"t": "빨래방 '하얀양말'은 밤 열한 시가 넘으면 주인이 없었다.", "k": []}, {"t": "아르바이트를 마치고 오면 늘 이 시간이었다.", "k": ["days"]}], [{"t": "\"어, 너 맞지? 진짜 오랜만이다.\"", "k": []}, {"t": "남자가 나를 뭐라고 불렀는데, 건조기 소리에 섞여 귀에 걸리지 않았다.", "k": []}, {"t": "나는 고개만 끄덕였다.", "k": []}, {"t": "\"나 기억 안 나? 놀이터 옆 동.\"", "k": []}, {"t": "\"아, 네.\"", "k": []}]]}
+{"title": "건조기 7번", "paras": [[{"t": "빨래방은 밤 열한 시가 넘으면 주인이 없었다.", "k": []}, {"t": "아르바이트를 마치고 오면 늘 이 시간이었다.", "k": ["days"]}], [{"t": "\"어, 너 맞지? 진짜 오랜만이다.\"", "k": []}, {"t": "남자가 나를 뭐라고 불렀는데, 건조기 소리에 섞여 귀에 걸리지 않았다.", "k": []}, {"t": "나는 고개만 끄덕였다.", "k": []}, {"t": "\"나 기억 안 나? 놀이터 옆 동.\"", "k": []}, {"t": "\"아, 네.\"", "k": []}]]}
 ${en ? EN_RULES : ""}
 - JSON만 출력한다. 다른 말은 쓰지 않는다:
 {"title": "제목", "paras": [[{"t": "문장", "k": ["이 문장에 쓴 기억 키"]}]]}
